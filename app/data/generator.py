@@ -1,37 +1,47 @@
 """
-RiskCheck — Synthetic Data Generator
-Generates 10,000 realistic Indian e-commerce transactions with fraud labels.
+RiskCheck — Realistic Chronological E-Commerce Checkout Data Simulator
+Generates strictly time-ordered Indian/global checkout transactions featuring:
+- Persistent customer device/IP identities + realistic device changes
+- Coordinated syndicate abuse rings sharing devices & IPs across accounts
+- Continuous non-linear latent fraud risk log-odds (return abuse, velocity bursts,
+  spend spikes, COD electronics risk, stealth noise) instead of trivial linear rules.
 """
-import os
-import sys
-import random
-import uuid
+from __future__ import annotations
+
 import datetime
-from typing import Tuple
+import math
+import os
+import random
+import sys
+import uuid
+from typing import Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
 from faker import Faker
 from sklearn.model_selection import train_test_split
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from app.config import (
-    RANDOM_SEED, PRODUCT_CATEGORIES, PAYMENT_METHODS, CITY_TIERS,
-    REASON_CODES, HIGH_RISK_CATEGORIES, TOTAL_TRANSACTIONS, FRAUD_RATE,
-    TEST_SPLIT, DATA_DIR
+    CITY_TIERS,
+    DATA_DIR,
+    HIGH_RISK_CATEGORIES,
+    PAYMENT_METHODS,
+    PRODUCT_CATEGORIES,
+    RANDOM_SEED,
+    REASON_CODES,
+    TEST_SPLIT,
+    TOTAL_TRANSACTIONS,
 )
 from app.data.seed_data import (
-    MERCHANT_NAMES, CITIES, PINCODES, DELIVERY_PARTNERS,
-    IP_ADDRESS_RANGES, DEVICE_FINGERPRINT_PATTERNS, CATEGORY_PRICE_RANGES,
+    CITIES,
+    DELIVERY_PARTNERS,
+    DEVICE_FINGERPRINT_PATTERNS,
+    IP_ADDRESS_RANGES,
+    MERCHANT_NAMES,
 )
 
-np.random.seed(RANDOM_SEED)
-random.seed(RANDOM_SEED)
-fake = Faker('en_IN')
-Faker.seed(RANDOM_SEED)
-
-# Map config categories to price ranges (config uses lowercase, seed_data uses title case)
 _PRICE_RANGES = {
     "electronics": (2000, 80000),
     "fashion_clothing": (300, 5000),
@@ -50,52 +60,76 @@ _PRICE_RANGES = {
 }
 
 
-def _generate_ip() -> str:
-    template = random.choice(IP_ADDRESS_RANGES)
-    return template.format(random.randint(1, 254), random.randint(1, 254))
+def _generate_unique_ip(rng: random.Random) -> str:
+    template = rng.choice(IP_ADDRESS_RANGES)
+    return template.format(rng.randint(1, 254), rng.randint(1, 254))
 
 
-def _generate_device_fp() -> str:
-    pattern = random.choice(DEVICE_FINGERPRINT_PATTERNS)
-    os_name = random.choice(pattern["os"])
-    browser = random.choice(pattern["browser"])
-    device_type = random.choice(pattern["type"])
-    return f"{os_name}-{browser}-{device_type}"
+def _generate_unique_device(rng: random.Random) -> str:
+    pattern = rng.choice(DEVICE_FINGERPRINT_PATTERNS)
+    os_name = rng.choice(pattern["os"])
+    browser = rng.choice(pattern["browser"])
+    device_type = rng.choice(pattern["type"])
+    hw_id = rng.randint(10000, 99999)
+    return f"{os_name}-{browser}-{device_type}-{hw_id}"
 
 
-def generate_customers(num_customers: int = 2000) -> pd.DataFrame:
-    """Generate synthetic customer profiles."""
+def generate_customers(num_customers: int = 4000, seed: int = RANDOM_SEED) -> pd.DataFrame:
+    """Generate diverse customer profiles with realistic latent risk profiles."""
+    np_rng = np.random.default_rng(seed)
+    rng = random.Random(seed)
+    fake = Faker("en_IN")
+    fake.seed_instance(seed)
+
+    # Create 15 syndicate ring pools of burner devices + IPs
+    ring_devices = [f"Android-Chrome-Mobile-RING{idx:02d}" for idx in range(15)]
+    ring_ips = [f"103.21.244.{10 + idx}" for idx in range(15)]
+
     customers = []
     for _ in range(num_customers):
-        tier = np.random.choice(list(CITY_TIERS.keys()), p=list(CITY_TIERS.values()))
-        city = random.choice(CITIES.get(tier, ["Unknown"]))
+        tier = np_rng.choice(list(CITY_TIERS.keys()), p=list(CITY_TIERS.values()))
+        city = rng.choice(CITIES.get(tier, ["Unknown"]))
 
-        account_age_days = random.randint(1, 1000)
-        return_rate = round(np.random.beta(a=1.5, b=8), 3)  # Skewed low
-        dispute_count = 0
-
-        # 12% of customers are high-fraud-propensity
-        if random.random() < 0.12:
-            return_rate = round(random.uniform(0.35, 0.85), 3)
-            account_age_days = random.randint(1, 21)
-            dispute_count = random.randint(2, 8)
-
-        # 15% of customers are moderate risk
-        elif random.random() < 0.15:
-            return_rate = round(random.uniform(0.15, 0.45), 3)
-            dispute_count = random.randint(1, 3)
-            account_age_days = random.randint(5, 60)
+        u_type = rng.random()
+        ring_id = -1
+        if u_type < 0.08:
+            # Ring / high-propensity account
+            ring_id = rng.randrange(len(ring_devices))
+            return_rate = round(float(np_rng.beta(4.0, 3.5)), 3)
+            account_age_days = rng.randint(1, 35)
+            dispute_count = rng.randint(1, 7)
+            device_fp = ring_devices[ring_id]
+            ip_addr = ring_ips[ring_id]
+            base_spend = rng.uniform(3500, 18000)
+        elif u_type < 0.22:
+            # Moderate / opportunistic returner
+            return_rate = round(float(np_rng.beta(2.5, 6.0)), 3)
+            account_age_days = rng.randint(10, 180)
+            dispute_count = int(np_rng.poisson(0.7))
+            device_fp = _generate_unique_device(rng)
+            ip_addr = _generate_unique_ip(rng)
+            base_spend = rng.uniform(1200, 8000)
+        else:
+            # Legitimate steady shopper
+            return_rate = round(float(np_rng.beta(1.2, 12.0)), 3)
+            account_age_days = rng.randint(30, 1200)
+            dispute_count = 0 if rng.random() < 0.94 else 1
+            device_fp = _generate_unique_device(rng)
+            ip_addr = _generate_unique_ip(rng)
+            base_spend = rng.uniform(600, 6000)
 
         customers.append({
-            "customer_id": str(uuid.uuid4()),
+            "customer_id": str(uuid.UUID(int=rng.getrandbits(128))),
             "email_hash": fake.sha256()[:16],
             "return_rate": return_rate,
             "dispute_count": dispute_count,
             "account_age_days": account_age_days,
             "city": city,
-            "tier": tier,
-            "ip_address": _generate_ip(),
-            "device_fingerprint": _generate_device_fp(),
+            "tier": str(tier),
+            "ip_address": ip_addr,
+            "device_fingerprint": device_fp,
+            "base_spend": round(base_spend, 2),
+            "ring_id": ring_id,
         })
 
     return pd.DataFrame(customers)
@@ -103,45 +137,75 @@ def generate_customers(num_customers: int = 2000) -> pd.DataFrame:
 
 def generate_transactions(
     customers_df: pd.DataFrame,
-    num_transactions: int = TOTAL_TRANSACTIONS
+    num_transactions: int = TOTAL_TRANSACTIONS,
+    seed: int = RANDOM_SEED,
 ) -> pd.DataFrame:
-    """Generate synthetic transactions with fraud labels."""
-    transactions = []
+    """
+    Generate strictly chronologically sorted transactions across a 90-day window.
+    Labels use continuous latent risk log-odds combining non-linear interactions,
+    causal velocity bursts, spend anomalies, and syndicate device-ring fanout.
+    """
+    np_rng = np.random.default_rng(seed)
+    rng = random.Random(seed)
 
-    cat_list = PRODUCT_CATEGORIES
     pm_keys = list(PAYMENT_METHODS.keys())
-    pm_probs = list(PAYMENT_METHODS.values())
-    pm_probs = [p / sum(pm_probs) for p in pm_probs]  # Normalize
+    pm_probs = np.array(list(PAYMENT_METHODS.values()), dtype=float)
+    pm_probs /= pm_probs.sum()
 
-    # Track per-customer order counts for velocity
-    customer_order_count = {}
+    base_start = datetime.datetime(2026, 1, 1, 0, 0, 0)
+    horizon_sec = 90 * 86400
+
+    # Generate strictly sorted timestamps including occasional burst sessions
+    timestamps_sec = np_rng.uniform(0, horizon_sec, size=num_transactions)
+    timestamps_sec.sort()
+
+    # Pre-index customers for O(1) lookup + track causal state during simulation
+    cust_records = customers_df.to_dict("records")
+    n_cust = len(cust_records)
+
+    cust_tx_times: Dict[str, List[float]] = {}
+    cust_amt_sum: Dict[str, float] = {}
+    cust_amt_cnt: Dict[str, int] = {}
+    device_seen_users: Dict[str, set] = {}
+    ip_seen_users: Dict[str, set] = {}
+
+    rows = []
+    # Inject bursts by occasionally re-sampling a recent high-risk/ring customer
+    last_burst_cust = None
 
     for i in range(num_transactions):
-        customer = customers_df.iloc[random.randint(0, len(customers_df) - 1)]
-        cid = customer["customer_id"]
-        customer_order_count[cid] = customer_order_count.get(cid, 0) + 1
-
-        # Category
-        category = random.choice(cat_list)
-        price_min, price_max = _PRICE_RANGES.get(category, (500, 5000))
-
-        # Amount — long tail distribution
-        if random.random() < 0.08:
-            amount = round(random.uniform(15000, 50000), 2)
+        t_sec = float(timestamps_sec[i])
+        if last_burst_cust is not None and rng.random() < 0.06:
+            cust = last_burst_cust
+            # Tighten timestamp delta to simulate rapid 1h burst
+            t_sec = max(t_sec, rows[-1]["timestamp_sec"] + rng.uniform(10.0, 300.0)) if rows else t_sec
         else:
-            mode = price_min + (price_max - price_min) * 0.25
-            amount = round(float(np.random.triangular(price_min, mode, price_max)), 2)
+            cust = cust_records[rng.randrange(n_cust)]
+            if cust["ring_id"] >= 0 or cust["return_rate"] > 0.30:
+                last_burst_cust = cust
+            else:
+                last_burst_cust = None
 
-        # Payment method
-        payment_method = np.random.choice(pm_keys, p=pm_probs)
+        cid = cust["customer_id"]
+        category = rng.choice(PRODUCT_CATEGORIES)
+        p_min, p_max = _PRICE_RANGES.get(category, (500, 5000))
 
-        # Time
-        days_ago = random.randint(0, 365)
-        hour = int(np.random.normal(loc=15, scale=4)) % 24
-        minute = random.randint(0, 59)
-        base_date = datetime.datetime.now() - datetime.timedelta(days=365)
-        timestamp = base_date + datetime.timedelta(days=days_ago, hours=hour, minutes=minute)
+        # Order amount tied partially to customer baseline + long-tail anomalies
+        if cust["ring_id"] >= 0 and rng.random() < 0.45:
+            amount = round(rng.uniform(8000, 48000), 2)
+        elif rng.random() < 0.08:
+            amount = round(rng.uniform(12000, 50000), 2)
+        else:
+            mode = p_min + (p_max - p_min) * 0.25
+            amount = round(float(np_rng.triangular(p_min, mode, p_max)), 2)
 
+        payment_method = str(np_rng.choice(pm_keys, p=pm_probs))
+        # High-propensity accounts gravitate slightly toward COD on high-value orders
+        if cust["ring_id"] >= 0 and amount > 5000 and rng.random() < 0.45:
+            payment_method = "COD"
+
+        ts_dt = base_start + datetime.timedelta(seconds=t_sec)
+        hour = ts_dt.hour
         time_of_day = (
             "morning" if 6 <= hour < 12 else
             "afternoon" if 12 <= hour < 17 else
@@ -149,113 +213,124 @@ def generate_transactions(
             "night"
         )
 
-        # Discount
         discount = 0.0
-        if random.random() < 0.3 or category in ["fashion_clothing", "fashion_footwear"]:
-            discount = round(random.uniform(5, 55), 1)
+        if rng.random() < 0.30 or category in ("fashion_clothing", "fashion_footwear"):
+            discount = round(rng.uniform(5, 58), 1)
 
-        is_first_order = (customer_order_count[cid] == 1)
-        basket_multi_hv = random.random() < 0.08
+        basket_multi_hv = rng.random() < 0.09
 
-        # ─── Fraud Label Injection ───────────────────────────────
-        fraud_conditions = 0
+        # Occasional device switch for normal users
+        dev_fp = cust["device_fingerprint"]
+        ip_addr = cust["ip_address"]
+        if cust["ring_id"] < 0 and rng.random() < 0.05:
+            dev_fp = _generate_unique_device(rng)
 
-        if customer["return_rate"] > 0.35:
-            fraud_conditions += 1
+        # Compute causal behavioral features at timestamp t_sec BEFORE recording current tx
+        prev_times = cust_tx_times.get(cid, [])
+        tx_1h = sum(1 for pt in reversed(prev_times) if pt >= t_sec - 3600.0)
+        tx_24h = sum(1 for pt in reversed(prev_times) if pt >= t_sec - 86400.0)
+        prior_cnt = cust_amt_cnt.get(cid, 0)
+        prior_mean = (cust_amt_sum.get(cid, 0.0) / prior_cnt) if prior_cnt > 0 else amount
+        amt_ratio = min(20.0, amount / max(1.0, prior_mean))
+        is_first_order = (prior_cnt == 0)
 
-        if customer["account_age_days"] < 18 and amount > 4000:
-            fraud_conditions += 1
+        dev_users = len(device_seen_users.get(dev_fp, set()))
+        ip_users = len(ip_seen_users.get(ip_addr, set()))
 
-        if payment_method == "COD" and category in HIGH_RISK_CATEGORIES:
-            fraud_conditions += 1
+        # ─── Continuous Non-Linear Latent Fraud Risk Logit ───────────
+        # Smooth probabilistic boundary rather than binary threshold steps
+        logit = -3.6
+        logit += 3.2 * (cust["return_rate"] - 0.12)
+        logit += 0.55 * min(5, cust["dispute_count"])
+        logit += 1.15 * max(0.0, (25.0 - cust["account_age_days"]) / 25.0) * math.log1p(amount / 1000.0) * 0.45
+        if payment_method == "COD":
+            logit += 0.70
+            if category in HIGH_RISK_CATEGORIES:
+                logit += 0.95
+            if amount > 10000:
+                logit += 0.85
+        logit += 0.75 * min(4, tx_1h)
+        logit += 0.35 * min(5, tx_24h)
+        logit += 0.45 * max(0.0, math.log1p(max(0.0, amt_ratio - 1.5)))
+        logit += 0.65 * max(0, dev_users - 1)
+        logit += 0.35 * max(0, ip_users - 1)
+        if discount > 35.0 and amount > 3500:
+            logit += 0.85
+        if is_first_order and cust["tier"] == "Tier3" and amount > 5000:
+            logit += 0.95
+        if basket_multi_hv:
+            logit += 0.50
+        if time_of_day == "night":
+            logit += 0.30
 
-        if customer_order_count[cid] > 5:  # High velocity
-            fraud_conditions += 1
+        # Add latent unobserved noise (stealth fraudsters & innocent risky orders)
+        logit += float(np_rng.normal(0.0, 0.75))
+        prob = 1.0 / (1.0 + math.exp(-max(-15.0, min(15.0, logit))))
+        is_fraud = rng.random() < prob
 
-        if discount > 38 and amount > 4000:
-            fraud_conditions += 1
+        # Commit event into simulator causal trackers
+        cust_tx_times.setdefault(cid, []).append(t_sec)
+        cust_amt_sum[cid] = cust_amt_sum.get(cid, 0.0) + amount
+        cust_amt_cnt[cid] = prior_cnt + 1
+        device_seen_users.setdefault(dev_fp, set()).add(cid)
+        ip_seen_users.setdefault(ip_addr, set()).add(cid)
 
-        if is_first_order and amount > 6000 and customer["tier"] == "Tier3":
-            fraud_conditions += 1
+        partner = rng.choice(DELIVERY_PARTNERS)
+        tracking_id = f"{partner[:3].upper()}-{rng.randint(10000000, 99999999)}"
+        delivery_date = ts_dt + datetime.timedelta(days=rng.randint(1, 7))
 
-        if customer["dispute_count"] >= 3:
-            fraud_conditions += 1
-
-        if payment_method == "COD" and amount > 10000:
-            fraud_conditions += 1
-
-        is_fraud = fraud_conditions >= 2
-
-        # Add noise: 1.5% random fraud, 15% false negatives to bring rate toward 20%
-        if not is_fraud and random.random() < 0.015:
-            is_fraud = True
-        elif is_fraud and random.random() < 0.15:
-            is_fraud = False
-
-        # Delivery metadata
-        partner = random.choice(DELIVERY_PARTNERS)
-        tracking_id = f"{partner[:3].upper()}-{random.randint(10000000, 99999999)}"
-        delivery_days = random.randint(1, 7)
-        delivery_date = timestamp + datetime.timedelta(days=delivery_days)
-        otp_verified = random.random() < 0.80
-        delivery_confirmed = random.random() < 0.90
-
-        transactions.append({
-            "transaction_id": str(uuid.uuid4()),
+        rows.append({
+            "transaction_id": str(uuid.UUID(int=rng.getrandbits(128))),
             "customer_id": cid,
-            "merchant_id": random.choice(MERCHANT_NAMES),
+            "merchant_id": rng.choice(MERCHANT_NAMES),
             "order_amount": amount,
             "product_category": category,
             "payment_method": payment_method,
-            "city_tier": customer["tier"],
+            "city_tier": cust["tier"],
             "discount_percentage": discount,
             "time_of_day": time_of_day,
             "basket_has_multiple_high_value": basket_multi_hv,
-            "is_fraud": is_fraud,
-            "fraud_type": "return_fraud" if is_fraud else None,
+            "is_fraud": bool(is_fraud),
+            "fraud_type": "return_or_ring_fraud" if is_fraud else None,
             "tracking_id": tracking_id,
             "delivery_partner": partner,
             "delivery_date": delivery_date.strftime("%Y-%m-%d"),
-            "delivery_confirmed": delivery_confirmed,
-            "otp_verified": otp_verified,
-            "ip_address": customer["ip_address"],
-            "device_fingerprint": customer["device_fingerprint"],
-            "timestamp": timestamp,
-            # Customer features (denormalized for easy scoring)
-            "customer_return_rate": customer["return_rate"],
-            "customer_dispute_count": customer["dispute_count"],
-            "customer_account_age_days": customer["account_age_days"],
+            "delivery_confirmed": rng.random() < 0.90,
+            "otp_verified": rng.random() < 0.80,
+            "ip_address": ip_addr,
+            "device_fingerprint": dev_fp,
+            "timestamp": ts_dt,
+            "timestamp_sec": round(t_sec, 3),
+            "customer_return_rate": cust["return_rate"],
+            "customer_dispute_count": cust["dispute_count"],
+            "customer_account_age_days": cust["account_age_days"],
             "is_first_order": is_first_order,
         })
 
-    df = pd.DataFrame(transactions)
-
-    # Report fraud rate
+    df = pd.DataFrame(rows).sort_values("timestamp_sec", kind="mergesort").reset_index(drop=True)
     actual_fraud_rate = df["is_fraud"].mean()
-    print(f"📊 Generated {len(df)} transactions | Fraud rate: {actual_fraud_rate:.1%}")
-
+    print(f"Generated {len(df):,} chronological transactions | Fraud rate: {actual_fraud_rate:.1%}")
     return df
 
 
-def generate_chargebacks(transactions_df: pd.DataFrame) -> pd.DataFrame:
+def generate_chargebacks(transactions_df: pd.DataFrame, seed: int = RANDOM_SEED) -> pd.DataFrame:
     """Generate chargebacks for ~30% of fraud transactions."""
+    rng = random.Random(seed)
     fraud_txns = transactions_df[transactions_df["is_fraud"] == True]
-    cb_txns = fraud_txns.sample(frac=0.3, random_state=RANDOM_SEED)
+    cb_txns = fraud_txns.sample(frac=0.3, random_state=seed)
 
     reason_code_keys = list(REASON_CODES.keys())
     chargebacks = []
 
     for _, txn in cb_txns.iterrows():
-        reason_code = random.choice(reason_code_keys)
-        txn_time = txn["timestamp"]
-        if isinstance(txn_time, str):
-            txn_time = pd.Timestamp(txn_time)
-        filed_date = txn_time + datetime.timedelta(days=random.randint(5, 30))
+        reason_code = rng.choice(reason_code_keys)
+        txn_time = pd.Timestamp(txn["timestamp"])
+        filed_date = txn_time + datetime.timedelta(days=rng.randint(5, 30))
 
         chargebacks.append({
-            "chargeback_id": str(uuid.uuid4()),
+            "chargeback_id": str(uuid.UUID(int=rng.getrandbits(128))),
             "transaction_id": txn["transaction_id"],
-            "order_id": f"ORD-{random.randint(100000, 999999)}",
+            "order_id": f"ORD-{rng.randint(100000, 999999)}",
             "reason_code": reason_code,
             "amount": txn["order_amount"],
             "merchant_name": txn["merchant_id"],
@@ -264,45 +339,37 @@ def generate_chargebacks(transactions_df: pd.DataFrame) -> pd.DataFrame:
         })
 
     df = pd.DataFrame(chargebacks)
-    print(f"📋 Generated {len(df)} chargebacks from {len(fraud_txns)} fraud transactions")
+    print(f"Generated {len(df):,} chargebacks from {len(fraud_txns):,} fraud transactions")
     return df
 
 
-def generate_to_csv() -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def generate_to_csv(num_transactions: int = TOTAL_TRANSACTIONS) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Generate all data and save to CSV files."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-
-    print("👥 Generating customers...")
+    print("Generating customers...")
     customers = generate_customers()
-    print("💳 Generating transactions...")
-    transactions = generate_transactions(customers)
-    print("⚠️  Generating chargebacks...")
+    print("Generating chronological transactions...")
+    transactions = generate_transactions(customers, num_transactions=num_transactions)
+    print("Generating chargebacks...")
     chargebacks = generate_chargebacks(transactions)
 
     customers.to_csv(str(DATA_DIR / "customers.csv"), index=False)
     transactions.to_csv(str(DATA_DIR / "transactions.csv"), index=False)
     chargebacks.to_csv(str(DATA_DIR / "chargebacks.csv"), index=False)
-
-    print(f"✅ Data saved to {DATA_DIR}")
+    print(f"Data saved to {DATA_DIR}")
     return customers, transactions, chargebacks
 
 
-def get_train_test_split() -> Tuple[pd.DataFrame, pd.Series, pd.DataFrame, pd.Series]:
-    """Load transactions and return train/test split."""
+def get_train_test_split() -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
+    """Load transactions and return chronological train/test split."""
     csv_path = str(DATA_DIR / "transactions.csv")
     try:
         transactions = pd.read_csv(csv_path)
     except FileNotFoundError:
         _, transactions, _ = generate_to_csv()
 
+    transactions = transactions.sort_values("timestamp_sec" if "timestamp_sec" in transactions.columns else "timestamp").reset_index(drop=True)
+    split_idx = int(len(transactions) * (1.0 - TEST_SPLIT))
     X = transactions.drop(columns=["is_fraud"])
     y = transactions["is_fraud"]
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=TEST_SPLIT, stratify=y, random_state=RANDOM_SEED
-    )
-    return X_train, X_test, y_train, y_test
-
-
-if __name__ == "__main__":
-    generate_to_csv()
+    return X.iloc[:split_idx], X.iloc[split_idx:], y.iloc[:split_idx], y.iloc[split_idx:]

@@ -1,16 +1,198 @@
 {
-  "dataset_source": "HuggingFace-Ecommerce-Fraud-10k",
-  "total_records": 10000,
-  "fraud_count": 420,
-  "precision": 0.1918,
-  "recall": 0.4548,
-  "f1_score": 0.2698,
-  "auroc": 0.7024,
-  "false_positive_rate": 0.084,
-  "true_positives": 191,
-  "false_positives": 805,
-  "true_negatives": 8775,
-  "false_negatives": 229,
-  "net_financial_impact_inr": -622200.0,
-  "evaluated_at": "2026-10-17 12:59:45"
+  "dataset": "External OOT: HuggingFace-Ecommerce-Fraud-10k",
+  "device_used": "cuda",
+  "xgb_best_iteration": 3,
+  "xgb_train_sec": 0.25,
+  "lgb_train_sec": 0.21,
+  "blend_weight_xgb": 0.0,
+  "cost_optimal_threshold": 12,
+  "val_calib_expected_value": 95.63,
+  "split_sizes": {
+    "train": 6500,
+    "val_early": 1000,
+    "val_calib": 1000,
+    "test_oot": 1500
+  },
+  "top_features_by_gain": [
+    {
+      "feature": "log_amount",
+      "gain": 106.91
+    },
+    {
+      "feature": "amount",
+      "gain": 101.24
+    },
+    {
+      "feature": "device_tx_count_1h",
+      "gain": 73.15
+    },
+    {
+      "feature": "ip_tx_count_1h",
+      "gain": 73.02
+    },
+    {
+      "feature": "user_amt_sum_24h",
+      "gain": 21.03
+    },
+    {
+      "feature": "user_tx_count_24h",
+      "gain": 20.95
+    },
+    {
+      "feature": "user_time_since_last_sec",
+      "gain": 19.99
+    },
+    {
+      "feature": "user_amt_prior_mean",
+      "gain": 19.56
+    },
+    {
+      "feature": "user_amt_zscore",
+      "gain": 19.49
+    },
+    {
+      "feature": "user_amt_ratio_to_avg",
+      "gain": 19.38
+    },
+    {
+      "feature": "device_distinct_users_causal",
+      "gain": 16.74
+    },
+    {
+      "feature": "merchant_category_te_train",
+      "gain": 16.42
+    }
+  ],
+  "ablation": [
+    {
+      "model_name": "Heuristic Rules",
+      "samples": 1500,
+      "fraud_count": 54,
+      "fraud_rate": 0.036,
+      "auroc": 0.5402,
+      "pr_auc": 0.148,
+      "brier_score": 0.06536,
+      "recall_at_1pct_fpr": 0.1111,
+      "recall_at_5pct_fpr": 0.2593,
+      "threshold_pct": 61,
+      "precision": 0.5,
+      "recall": 0.1111,
+      "f1_score": 0.1818,
+      "false_positive_rate": 0.0041,
+      "true_positives": 6,
+      "false_positives": 6,
+      "true_negatives": 1440,
+      "false_negatives": 48,
+      "fp_cost": 10.19,
+      "tp_savings": 19.92,
+      "fn_loss": 1634.65,
+      "net_impact": 9.73,
+      "currency": "USD",
+      "inference_ms_total": 0.0
+    },
+    {
+      "model_name": "Logistic Reg.",
+      "samples": 1500,
+      "fraud_count": 54,
+      "fraud_rate": 0.036,
+      "auroc": 0.5839,
+      "pr_auc": 0.2612,
+      "brier_score": 0.1424,
+      "recall_at_1pct_fpr": 0.2407,
+      "recall_at_5pct_fpr": 0.2778,
+      "threshold_pct": 88,
+      "precision": 0.8182,
+      "recall": 0.1667,
+      "f1_score": 0.2769,
+      "false_positive_rate": 0.0014,
+      "true_positives": 9,
+      "false_positives": 2,
+      "true_negatives": 1444,
+      "false_negatives": 45,
+      "fp_cost": 3.91,
+      "tp_savings": 25.19,
+      "fn_loss": 1629.38,
+      "net_impact": 21.28,
+      "currency": "USD",
+      "inference_ms_total": 1.89
+    },
+    {
+      "model_name": "XGBoost (CUDA)",
+      "samples": 1500,
+      "fraud_count": 54,
+      "fraud_rate": 0.036,
+      "auroc": 0.6171,
+      "pr_auc": 0.2705,
+      "brier_score": 0.05936,
+      "recall_at_1pct_fpr": 0.2407,
+      "recall_at_5pct_fpr": 0.2778,
+      "threshold_pct": 68,
+      "precision": 0.7333,
+      "recall": 0.2037,
+      "f1_score": 0.3188,
+      "false_positive_rate": 0.0028,
+      "true_positives": 11,
+      "false_positives": 4,
+      "true_negatives": 1442,
+      "false_negatives": 43,
+      "fp_cost": 6.56,
+      "tp_savings": 28.47,
+      "fn_loss": 1626.1,
+      "net_impact": 21.91,
+      "currency": "USD",
+      "inference_ms_total": 2.33
+    },
+    {
+      "model_name": "LightGBM",
+      "samples": 1500,
+      "fraud_count": 54,
+      "fraud_rate": 0.036,
+      "auroc": 0.6087,
+      "pr_auc": 0.2641,
+      "brier_score": 0.03537,
+      "recall_at_1pct_fpr": 0.2407,
+      "recall_at_5pct_fpr": 0.2407,
+      "threshold_pct": 20,
+      "precision": 0.194,
+      "recall": 0.2407,
+      "f1_score": 0.2149,
+      "false_positive_rate": 0.0373,
+      "true_positives": 13,
+      "false_positives": 54,
+      "true_negatives": 1392,
+      "false_negatives": 41,
+      "fp_cost": 152.06,
+      "tp_savings": 34.66,
+      "fn_loss": 1619.91,
+      "net_impact": -117.4,
+      "currency": "USD",
+      "inference_ms_total": 1.45
+    },
+    {
+      "model_name": "Calibrated Ensemble",
+      "samples": 1500,
+      "fraud_count": 54,
+      "fraud_rate": 0.036,
+      "auroc": 0.6087,
+      "pr_auc": 0.2641,
+      "brier_score": 0.03188,
+      "recall_at_1pct_fpr": 0.2407,
+      "recall_at_5pct_fpr": 0.2407,
+      "threshold_pct": 12,
+      "precision": 0.1831,
+      "recall": 0.2407,
+      "f1_score": 0.208,
+      "false_positive_rate": 0.0401,
+      "true_positives": 13,
+      "false_positives": 58,
+      "true_negatives": 1388,
+      "false_negatives": 41,
+      "fp_cost": 167.47,
+      "tp_savings": 34.66,
+      "fn_loss": 1619.91,
+      "net_impact": -132.81,
+      "currency": "USD",
+      "inference_ms_total": 4.04
+    }
+  ]
 }

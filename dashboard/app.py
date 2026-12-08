@@ -14,7 +14,6 @@ import time
 # ─── Page Config ─────────────────────────────────────────────────────
 st.set_page_config(
     page_title="RiskCheck",
-    page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -64,7 +63,7 @@ def api_call(method, endpoint, **kwargs):
         resp.raise_for_status()
         return resp.json()
     except requests.exceptions.ConnectionError:
-        st.error("⚠️ Cannot connect to API. Start the backend: `uvicorn app.main:app --port 8000`")
+        st.error("Cannot connect to API. Start the backend: `uvicorn app.main:app --port 8000`")
         return None
     except Exception as e:
         st.error(f"API Error: {e}")
@@ -93,33 +92,33 @@ def metric_card(label, value, delta=None, color=None):
 # ─── Sidebar ─────────────────────────────────────────────────────────
 
 with st.sidebar:
-    st.markdown("# 🛡️ RiskCheck")
+    st.markdown("# RiskCheck")
     st.markdown("*Merchant Fraud & Chargeback Defense*")
     st.divider()
 
     page = st.radio(
         "Navigation",
-        ["📊 Overview", "🎯 Risk Scorer", "📝 Dispute Engine", "📈 Evaluation"],
+        ["Overview", "Risk Scorer", "Dispute Engine", "Evaluation"],
         label_visibility="collapsed"
     )
 
     st.divider()
-    st.markdown("### ⚙️ Settings")
+    st.markdown("### Settings")
 
     # Check API health
     health = api_call("GET", "/api/health")
     if health:
-        st.success("✅ API Connected")
+        st.success("API Connected")
     else:
-        st.error("❌ API Offline")
+        st.error("API Offline")
 
     st.divider()
-    st.markdown("### 🗄️ Data Management")
-    if st.button("🔄 Generate Synthetic Data", use_container_width=True):
+    st.markdown("### Data Management")
+    if st.button("Generate Synthetic Data", use_container_width=True):
         with st.spinner("Generating 10,000 transactions..."):
             result = api_call("POST", "/api/generate-data")
             if result:
-                st.success(f"✅ Generated {result['transactions']} transactions")
+                st.success(f"Generated {result['transactions']} transactions")
                 st.info(f"Fraud rate: {result['fraud_rate']}%")
                 st.rerun()
 
@@ -130,8 +129,8 @@ with st.sidebar:
 
 # ─── Overview Page ───────────────────────────────────────────────────
 
-if page == "📊 Overview":
-    st.markdown("## 📊 Dashboard Overview")
+if page == "Overview":
+    st.markdown("## Dashboard Overview")
 
     # Fetch transactions
     txns = api_call("GET", "/api/transactions", params={"limit": 1000})
@@ -166,7 +165,7 @@ if page == "📊 Overview":
     col_left, col_right = st.columns([3, 2])
 
     with col_left:
-        st.markdown("### 📋 Recent Transactions")
+        st.markdown("### Recent Transactions")
 
         display_df = df.head(50)[['id', 'order_amount', 'product_category',
                                    'payment_method', 'city_tier', 'is_fraud',
@@ -191,7 +190,7 @@ if page == "📊 Overview":
         )
 
     with col_right:
-        st.markdown("### 📊 Risk Distribution")
+        st.markdown("### Risk Distribution")
 
         if 'risk_band' in df.columns and df['risk_band'].notna().any():
             band_counts = df['risk_band'].value_counts()
@@ -212,7 +211,7 @@ if page == "📊 Overview":
             )
             st.plotly_chart(fig_pie, use_container_width=True)
 
-        st.markdown("### 🔥 Risk by Category")
+        st.markdown("### Risk by Category")
         if 'is_fraud' in df.columns:
             cat_fraud = df.groupby('product_category')['is_fraud'].mean().sort_values(ascending=True)
             fig_bar = px.bar(
@@ -236,7 +235,7 @@ if page == "📊 Overview":
 
     # Heatmap
     st.divider()
-    st.markdown("### 🗺️ Risk Heatmap: Category × Payment Method")
+    st.markdown("### Risk Heatmap: Category × Payment Method")
     if 'is_fraud' in df.columns:
         heatmap_data = df.pivot_table(
             index='product_category', columns='payment_method',
@@ -260,8 +259,8 @@ if page == "📊 Overview":
 
 # ─── Risk Scorer Page ────────────────────────────────────────────────
 
-elif page == "🎯 Risk Scorer":
-    st.markdown("## 🎯 Return Risk Scorer")
+elif page == "Risk Scorer":
+    st.markdown("## Return Risk Scorer")
     st.markdown("Score a transaction for return/refund fraud risk in real-time.")
 
     col_form, col_result = st.columns([2, 3])
@@ -294,7 +293,7 @@ elif page == "🎯 Risk Scorer":
             multi_high_value = st.checkbox("Multiple High-Value Items?")
             time_of_day = st.selectbox("Time of Day", ["morning", "afternoon", "evening", "night"])
 
-            submitted = st.form_submit_button("🔍 Score Transaction", use_container_width=True)
+            submitted = st.form_submit_button("Score Transaction", use_container_width=True)
 
     with col_result:
         if submitted:
@@ -314,7 +313,7 @@ elif page == "🎯 Risk Scorer":
                 "discount_percentage": discount,
             }
 
-            with st.spinner("🧠 Analyzing with phi4-mini..."):
+            with st.spinner("Scoring transaction..."):
                 result = api_call("POST", "/api/score", json=payload)
 
             if result:
@@ -333,10 +332,10 @@ elif page == "🎯 Risk Scorer":
                         'axis': {'range': [0, 100], 'tickwidth': 1},
                         'bar': {'color': color},
                         'steps': [
-                            {'range': [0, 35], 'color': 'rgba(46,204,113,0.2)'},
-                            {'range': [35, 65], 'color': 'rgba(243,156,18,0.2)'},
-                            {'range': [65, 85], 'color': 'rgba(231,76,60,0.2)'},
-                            {'range': [85, 100], 'color': 'rgba(255,0,64,0.2)'},
+                            {'range': [0, 25], 'color': 'rgba(46,204,113,0.2)'},
+                            {'range': [25, 62], 'color': 'rgba(243,156,18,0.2)'},
+                            {'range': [62, 78], 'color': 'rgba(231,76,60,0.2)'},
+                            {'range': [78, 100], 'color': 'rgba(255,0,64,0.2)'},
                         ],
                         'threshold': {
                             'line': {'color': "white", 'width': 4},
@@ -357,34 +356,34 @@ elif page == "🎯 Risk Scorer":
                 # Details
                 col1, col2 = st.columns(2)
                 with col1:
-                    st.markdown("#### ⚠️ Risk Reasons")
+                    st.markdown("#### Risk Reasons")
                     for i, reason in enumerate(result.get('top_reasons', []), 1):
                         st.markdown(f"**{i}.** {reason}")
 
                 with col2:
-                    st.markdown("#### 💡 Recommended Action")
+                    st.markdown("#### Recommended Action")
                     st.info(result.get('recommended_action', 'N/A'))
                     st.markdown(f"**FP Cost:** {result.get('false_positive_cost', 'N/A')}")
                     st.markdown(f"**Inference:** {result.get('inference_time_ms', 0):.0f} ms")
                     st.markdown(f"**Model:** `{result.get('model_used', 'N/A')}`")
         else:
-            st.markdown("### 👈 Fill in transaction details and click Score")
+            st.markdown("### Fill in transaction details and click Score")
             st.markdown("""
-            The risk scorer uses **phi4-mini** to analyze transaction features
-            and assign a fraud risk score from 0-100.
+            The Stage 1 risk scorer uses causal streaming features and a calibrated
+            XGBoost + LightGBM ensemble to assign a fraud risk score from 0-100.
 
             **Risk Bands:**
-            - 🟢 **LOW** (0-35): Fulfill normally
-            - 🟡 **MEDIUM** (36-65): Flag for monitoring
-            - 🔴 **HIGH** (66-85): Force prepaid, disable COD
-            - 🚨 **CRITICAL** (86-100): Reject + alert merchant
+            - **LOW** (0-35): Fulfill normally
+            - **MEDIUM** (36-65): Flag for monitoring
+            - **HIGH** (66-85): Force prepaid, disable COD
+            - **CRITICAL** (86-100): Reject + alert merchant
             """)
 
 
 # ─── Dispute Engine Page ─────────────────────────────────────────────
 
-elif page == "📝 Dispute Engine":
-    st.markdown("## 📝 Chargeback Evidence Engine")
+elif page == "Dispute Engine":
+    st.markdown("## Chargeback Evidence Engine")
     st.markdown("Auto-generate dispute response letters with evidence analysis.")
 
     col_form, col_result = st.columns([2, 3])
@@ -428,7 +427,7 @@ elif page == "📝 Dispute Engine":
             login_post_delivery = st.checkbox("Customer Logged In Post-Delivery?", value=True)
             return_requested = st.checkbox("Return Requested?", value=False)
 
-            submitted = st.form_submit_button("⚔️ Generate Dispute Response", use_container_width=True)
+            submitted = st.form_submit_button("Generate Dispute Response", use_container_width=True)
 
     with col_result:
         if submitted:
@@ -451,12 +450,12 @@ elif page == "📝 Dispute Engine":
                 "return_requested": return_requested,
             }
 
-            with st.spinner("⚔️ Generating dispute response with qwen3:8b..."):
+            with st.spinner("Generating dispute response..."):
                 result = api_call("POST", "/api/dispute", json=payload)
 
             if result:
                 # Header
-                st.markdown(f"### 📋 Dispute Response — {result.get('reason_code', 'N/A')}")
+                st.markdown(f"### Dispute Response — {result.get('reason_code', 'N/A')}")
                 st.markdown(f"**{result.get('reason_description', '')}** ({result.get('network', '')})")
 
                 # Key metrics
@@ -480,57 +479,57 @@ elif page == "📝 Dispute Engine":
                 st.divider()
 
                 # Evidence checklist
-                st.markdown("### ✅ Evidence Checklist")
+                st.markdown("### Evidence Checklist")
                 for item in result.get('evidence_items', []):
                     status = item.get('status', 'missing')
-                    icon = '✅' if status == 'found' else '❌' if status == 'missing' else '⚠️'
-                    st.markdown(f"{icon} **{item.get('evidence_type', '')}**: {item.get('detail', '')}")
+                    icon = '[OK]' if status == 'found' else '[MISSING]' if status == 'missing' else '[PARTIAL]'
+                    st.markdown(f"**{icon}** **{item.get('evidence_type', '')}**: {item.get('detail', '')}")
 
                 st.divider()
 
                 # Dispute letter
-                st.markdown("### 📄 Dispute Response Letter")
+                st.markdown("### Dispute Response Letter")
                 with st.expander("View Full Letter", expanded=True):
                     st.code(result.get('dispute_letter', 'No letter generated'), language=None)
 
         else:
-            st.markdown("### 👈 Fill in dispute details and click Generate")
+            st.markdown("### Fill in dispute details and click Generate")
             st.markdown("""
-            The evidence engine uses **qwen3:8b** to generate formal
-            dispute response letters formatted for Visa/RuPay standards.
+            The evidence engine uses `LLMGateway` (with grounded-template fallback)
+            to generate formal dispute response letters formatted for Visa/RuPay standards.
 
             **What it does:**
-            1. 📋 Collects available evidence from order data
-            2. 📊 Scores evidence completeness per reason code
-            3. 🎯 Calculates win probability
-            4. ✍️ Generates formatted dispute letter
-            5. ⏰ Tracks filing deadlines
+            1. Collects available evidence from order data
+            2. Scores evidence completeness per reason code
+            3. Calculates win probability
+            4. Generates and audits a grounded dispute letter
+            5. Tracks filing deadlines
             """)
 
 
 # ─── Evaluation Page ─────────────────────────────────────────────────
 
-elif page == "📈 Evaluation":
-    st.markdown("## 📈 Model Evaluation")
+elif page == "Evaluation":
+    st.markdown("## Model Evaluation")
     st.markdown("Evaluate risk scorer performance on the held-out test set.")
 
     # Controls
     col_ctrl1, col_ctrl2, col_ctrl3 = st.columns([2, 1, 1])
     with col_ctrl1:
         threshold = st.slider("Risk Score Threshold", 0, 100, 50, 5,
-                             help="Transactions with score ≥ threshold are classified as fraud")
+                             help="Transactions with score >= threshold are classified as fraud")
     with col_ctrl2:
-        run_eval = st.button("🚀 Run Full Evaluation", use_container_width=True)
+        run_eval = st.button("Run Full Evaluation", use_container_width=True)
     with col_ctrl3:
-        load_cached = st.button("📂 Load Cached Metrics", use_container_width=True)
+        load_cached = st.button("Load Cached Metrics", use_container_width=True)
 
     if run_eval:
-        with st.spinner("⏳ Scoring test set with phi4-mini... This may take a few minutes."):
+        with st.spinner("Scoring chronological OOT test set..."):
             result = api_call("POST", "/api/evaluate", params={"threshold": threshold})
 
         if result:
             st.session_state['eval_metrics'] = result
-            st.success("✅ Evaluation complete!")
+            st.success("Evaluation complete!")
 
     if load_cached:
         result = api_call("GET", "/api/metrics", params={"threshold": threshold})
@@ -541,7 +540,7 @@ elif page == "📈 Evaluation":
         m = st.session_state['eval_metrics']
 
         # Classification Metrics
-        st.markdown("### 📊 Classification Metrics")
+        st.markdown("### Classification Metrics")
         c1, c2, c3, c4, c5 = st.columns(5)
         with c1:
             prec = m.get('precision', 0)
@@ -567,7 +566,7 @@ elif page == "📈 Evaluation":
         st.divider()
 
         # Financial Impact
-        st.markdown("### 💰 Financial Impact (₹)")
+        st.markdown("### Financial Impact (INR)")
         f1, f2, f3, f4 = st.columns(4)
         with f1:
             metric_card("FP Cost (Lost Sales)", f"₹{m.get('fp_cost_inr', 0):,.0f}", color="#e74c3c")
@@ -586,7 +585,7 @@ elif page == "📈 Evaluation":
         col_cm, col_detail = st.columns([1, 1])
 
         with col_cm:
-            st.markdown("### 🔢 Confusion Matrix")
+            st.markdown("### Confusion Matrix")
             tp = m.get('true_positives', 0)
             fp = m.get('false_positives', 0)
             tn = m.get('true_negatives', 0)
@@ -610,7 +609,7 @@ elif page == "📈 Evaluation":
             st.plotly_chart(fig_cm, use_container_width=True)
 
         with col_detail:
-            st.markdown("### 📋 Detailed Breakdown")
+            st.markdown("### Detailed Breakdown")
             detail_data = {
                 "Metric": [
                     "Total Test Samples", "Fraud Samples", "Legit Samples",
@@ -628,7 +627,7 @@ elif page == "📈 Evaluation":
             }
             st.dataframe(pd.DataFrame(detail_data), use_container_width=True, hide_index=True)
 
-            st.markdown("### 📌 Target vs Actual")
+            st.markdown("### Target vs Actual")
             targets = {
                 "Metric": ["Precision", "Recall", "F1", "AUROC", "FP Rate"],
                 "Target": ["≥ 0.80", "≥ 0.75", "≥ 0.77", "≥ 0.85", "≤ 0.12"],
@@ -640,11 +639,11 @@ elif page == "📈 Evaluation":
                     f"{m.get('false_positive_rate', 0):.3f}",
                 ],
                 "Status": [
-                    "✅" if m.get('precision', 0) >= 0.8 else "❌",
-                    "✅" if m.get('recall', 0) >= 0.75 else "❌",
-                    "✅" if m.get('f1_score', 0) >= 0.77 else "❌",
-                    "✅" if m.get('auroc', 0) and m.get('auroc', 0) >= 0.85 else "❌",
-                    "✅" if m.get('false_positive_rate', 0) <= 0.12 else "❌",
+                    "PASS" if m.get('precision', 0) >= 0.8 else "FAIL",
+                    "PASS" if m.get('recall', 0) >= 0.75 else "FAIL",
+                    "PASS" if m.get('f1_score', 0) >= 0.77 else "FAIL",
+                    "PASS" if m.get('auroc', 0) and m.get('auroc', 0) >= 0.85 else "FAIL",
+                    "PASS" if m.get('false_positive_rate', 0) <= 0.12 else "FAIL",
                 ]
             }
             st.dataframe(pd.DataFrame(targets), use_container_width=True, hide_index=True)
@@ -654,9 +653,9 @@ elif page == "📈 Evaluation":
 
         st.markdown("""
         ### What happens during evaluation?
-        1. 📊 All test-set transactions (20% held out) are scored by the risk model
-        2. 🎯 Each score is compared against the ground truth fraud label
-        3. 📈 Precision, Recall, F1, AUROC are computed
-        4. 💰 ₹ financial impact is calculated (FP cost, TP savings, net impact)
-        5. 📋 Results are displayed with confusion matrix
+        1. All test-set transactions (20% held out chronologically) are scored by the risk model
+        2. Each score is compared against the ground truth fraud label
+        3. Precision, Recall, F1, AUROC, and PR-AUC are computed
+        4. INR financial impact is calculated (FP cost, TP savings, net impact)
+        5. Results are displayed with confusion matrix
         """)

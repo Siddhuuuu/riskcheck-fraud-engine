@@ -49,10 +49,12 @@ htmlcov/
 *.tar.gz
 *.pkl
 *.joblib
+!artifacts/checkout_risk_bundle.joblib
 *.gguf
 *.bin
 models/*.json
 !data/*metrics*.json
+!artifacts/*.json
 
 # Logs & temporary files
 *.log

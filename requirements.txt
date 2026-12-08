@@ -1,27 +1,29 @@
 # RiskCheck - Merchant Fraud Screening & Chargeback Defense
-# Core
-fastapi==0.115.6
+# Core API & Serving
+fastapi==0.115.12
 uvicorn==0.34.0
-streamlit==1.41.1
-
-# Data
-pandas==2.2.3
-numpy==2.2.1
-faker==33.3.1
-
-# ML / Evaluation
-scikit-learn==1.6.1
-
-# Database
-sqlalchemy==2.0.36
-
-# HTTP / LLM
+pydantic==2.10.4
 httpx==0.28.1
 requests==2.32.3
-
-# Visualization
-plotly==5.24.1
-
-# Utils
 python-dotenv==1.0.1
-pydantic==2.10.4
+
+# ML Pipeline & Causal Feature Store
+pandas==2.2.3
+numpy==2.2.1
+scikit-learn==1.6.1
+xgboost==3.0.4
+lightgbm==4.6.0
+joblib==1.5.1
+pyarrow==24.0.0
+
+# Database & Data Simulation
+sqlalchemy==2.0.36
+Faker==40.36.0
+
+# Visualization & Evaluation
+matplotlib==3.10.0
+plotly==5.24.1
+streamlit==1.41.1
+
+# Testing
+pytest==9.2.0

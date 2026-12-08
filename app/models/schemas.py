@@ -2,13 +2,11 @@
 RiskCheck — Pydantic Schemas
 Request/response models for the API and internal data contracts.
 """
-from pydantic import BaseModel, Field
-from typing import Optional
-from datetime import datetime
 from enum import Enum
+from typing import Any, Optional
 
+from pydantic import BaseModel, Field
 
-# ─── Enums ───────────────────────────────────────────────────────────
 
 class RiskBand(str, Enum):
     LOW = "LOW"
@@ -43,45 +41,66 @@ class ChargebackStatus(str, Enum):
 # ─── Risk Scoring ───────────────────────────────────────────────────
 
 class RiskScoreRequest(BaseModel):
-    """Input for the return-risk scorer."""
+    """Input for the two-stage cascade fraud & return-risk scorer."""
+
     transaction_id: str
+    customer_id: Optional[str] = None
+    merchant_id: Optional[str] = None
     order_amount: float = Field(..., ge=0, description="Order value in ₹")
     product_category: str
     payment_method: str
     customer_return_rate: float = Field(0.0, ge=0.0, le=1.0)
     customer_dispute_count: int = Field(0, ge=0)
     customer_account_age_days: int = Field(0, ge=0)
-    orders_last_30_days: int = Field(0, ge=0)
-    first_order: bool = False
+    orders_last_30_days: Optional[int] = Field(None, ge=0)
+    first_order: Optional[bool] = None
     delivery_pincode_tier: str = "Tier1"
     time_of_day: str = "afternoon"
     basket_has_multiple_high_value: bool = False
     discount_percentage: float = Field(0.0, ge=0.0, le=100.0)
+    device_fingerprint: Optional[str] = None
+    customer_ip: Optional[str] = None
+    email_domain: Optional[str] = None
+    timestamp_sec: Optional[float] = None
+    # Control flags for production cascade / dry-run evaluation
+    enable_llm_review: bool = Field(
+        False,
+        description="Enable Stage 2 LLM review only when Stage 1 probability falls in gray zone.",
+    )
+    commit_to_feature_store: bool = Field(
+        True,
+        description="Whether to record this event into the CausalFeatureStore after feature extraction.",
+    )
 
 
 class RiskScoreResponse(BaseModel):
-    """Output from the return-risk scorer."""
+    """Output from the two-stage cascade risk scorer."""
+
     transaction_id: str
     risk_score: int = Field(..., ge=0, le=100)
+    calibrated_probability: float = Field(0.0, ge=0.0, le=1.0)
     risk_band: RiskBand
     top_reasons: list[str]
     recommended_action: str
     false_positive_cost: str
     inference_time_ms: float
     model_used: str
+    cascade_stage: str = "stage1_ml"
+    llm_invoked: bool = False
+    causal_signals: dict[str, Any] = Field(default_factory=dict)
     scored_at: str
 
 
 # ─── Chargeback / Dispute ───────────────────────────────────────────
 
 class ChargebackRequest(BaseModel):
-    """Input for the chargeback evidence engine."""
+    """Input for the chargeback evidence & rebuttal pipeline."""
+
     transaction_id: str
     order_id: str
     reason_code: str = Field(..., description="Visa/RuPay reason code e.g. '4855'")
     merchant_name: str = "Merchant"
     chargeback_filed_date: Optional[str] = None
-    # Optional order context (auto-fetched from DB if available)
     order_amount: Optional[float] = None
     product_category: Optional[str] = None
     payment_method: Optional[str] = None
@@ -98,13 +117,15 @@ class ChargebackRequest(BaseModel):
 
 class EvidenceItem(BaseModel):
     """A single piece of evidence for a chargeback dispute."""
+
     evidence_type: str
     status: str  # "found", "missing", "partial"
     detail: str
 
 
 class ChargebackResponse(BaseModel):
-    """Output from the chargeback evidence engine."""
+    """Output from the chargeback evidence & groundedness pipeline."""
+
     transaction_id: str
     order_id: str
     reason_code: str
@@ -119,12 +140,17 @@ class ChargebackResponse(BaseModel):
     ops_time_saved_minutes: float
     generation_time_seconds: float
     model_used: str
+    groundedness_passed: bool = True
+    hallucination_flags: list[str] = Field(default_factory=list)
+    evidence_citation_rate: float = 1.0
+    circuit_state: str = "CLOSED"
 
 
-# ─── Transaction (for dashboard) ────────────────────────────────────
+# ─── Transaction (for dashboard / API list) ─────────────────────────
 
 class TransactionRecord(BaseModel):
-    """A transaction record as displayed in the dashboard."""
+    """A transaction record joined with latest risk score."""
+
     id: str
     merchant_id: str
     customer_id: str
@@ -133,7 +159,7 @@ class TransactionRecord(BaseModel):
     payment_method: str
     city_tier: str
     created_at: str
-    is_fraud: Optional[bool] = None  # Ground truth (None in production)
+    is_fraud: Optional[bool] = None
     risk_score: Optional[int] = None
     risk_band: Optional[str] = None
 
@@ -142,6 +168,7 @@ class TransactionRecord(BaseModel):
 
 class EvaluationMetrics(BaseModel):
     """Metrics from evaluating the risk scorer on held-out test set."""
+
     total_test_samples: int
     fraud_samples: int
     legit_samples: int
@@ -153,20 +180,27 @@ class EvaluationMetrics(BaseModel):
     recall: float
     f1_score: float
     auroc: Optional[float] = None
+    pr_auc: Optional[float] = None
+    brier_score: Optional[float] = None
     false_positive_rate: float
-    fp_cost_inr: float       # ₹ cost of false positives
-    tp_savings_inr: float    # ₹ saved by true positives
-    fn_loss_inr: float       # ₹ lost due to missed fraud
-    net_impact_inr: float    # Bottom line: tp_savings - fp_cost
+    fp_cost_inr: float
+    tp_savings_inr: float
+    fn_loss_inr: float
+    net_impact_inr: float
     avg_inference_time_ms: float
-    threshold_used: int      # Risk score threshold used for binary classification
+    p50_inference_time_ms: float = 0.0
+    p95_inference_time_ms: float = 0.0
+    p99_inference_time_ms: float = 0.0
+    threshold_used: int
 
 
 class ChargebackMetrics(BaseModel):
-    """Metrics from evaluating the chargeback evidence engine."""
+    """Measured telemetry from processed chargeback disputes (zero simulated values)."""
+
     total_disputes_processed: int
     avg_evidence_completeness: float
     avg_win_probability: float
     avg_generation_time_seconds: float
-    reason_code_accuracy: float
+    groundedness_pass_rate: float
+    avg_evidence_citation_rate: float
     avg_ops_time_saved_minutes: float

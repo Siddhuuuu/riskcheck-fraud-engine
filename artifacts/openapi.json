@@ -1,0 +1,1345 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RiskCheck API",
+    "description": "Two-stage cascade merchant fraud screening and grounded chargeback rebuttal service. Stage 1 executes sub-5ms causal streaming features + calibrated XGBoost/LightGBM + TreeSHAP; Stage 2 performs circuit-breaker-protected LLM review and dispute drafting.",
+    "version": "2.0.0"
+  },
+  "paths": {
+    "/api/score": {
+      "post": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "Score Transaction",
+        "description": "Score a single checkout transaction through Stage 1 ML + optional Stage 2 LLM.",
+        "operationId": "score_transaction_api_score_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskScoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskScoreResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/score/batch": {
+      "post": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "Score Transaction Batch",
+        "description": "Score a batch of checkout transactions sequentially in chronological order.",
+        "operationId": "score_transaction_batch_api_score_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/RiskScoreRequest"
+                },
+                "type": "array",
+                "title": "Requests"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RiskScoreResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Score Transaction Batch Api Score Batch Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dispute": {
+      "post": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "Generate Dispute",
+        "description": "Generate a grounded chargeback dispute response with evidence checklist.",
+        "operationId": "generate_dispute_api_dispute_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargebackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargebackResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "List Transactions",
+        "description": "List transactions joined with risk scores in a single SQL query (zero N+1).",
+        "operationId": "list_transactions_api_transactions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "risk_band",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Risk Band"
+            }
+          },
+          {
+            "name": "is_fraud",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Fraud"
+            }
+          },
+          {
+            "name": "split",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Split"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionRecord"
+                  },
+                  "title": "Response List Transactions Api Transactions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metrics": {
+      "get": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "Get Metrics",
+        "description": "Compute evaluation metrics and P50/P95/P99 latency from stored test scores.",
+        "operationId": "get_metrics_api_metrics_get",
+        "parameters": [
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 50,
+              "title": "Threshold"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationMetrics"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chargeback-metrics": {
+      "get": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "Get Chargeback Metrics",
+        "description": "Compute real measured chargeback metrics (evidence, groundedness, citation rate).",
+        "operationId": "get_chargeback_metrics_api_chargeback_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargebackMetrics"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/generate-data": {
+      "post": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "Generate Data",
+        "description": "Generate chronological transaction data, bulk-load SQLite, and warm FeatureStore.",
+        "operationId": "generate_data_api_generate_data_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evaluate": {
+      "post": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "Run Evaluation",
+        "description": "Evaluate Stage 1 ML RiskScorer chronologically on held-out test transactions.\nWarms isolated CausalFeatureStore on train split, then scores test sequentially with zero leakage.",
+        "operationId": "run_evaluation_api_evaluate_post",
+        "parameters": [
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 50,
+              "title": "Threshold"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationMetrics"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks": {
+      "get": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "Get Benchmarks",
+        "description": "Return verified Out-Of-Time public dataset benchmark results (IEEE-CIS, CreditCard, Checkout).",
+        "operationId": "get_benchmarks_api_benchmarks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "RiskCheck API"
+        ],
+        "summary": "Health",
+        "description": "Operational health endpoint exposing ML artifact, feature store, and LLM circuit state.",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "summary": "Root",
+        "description": "Root endpoint \u2014 API summary & health links.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ChargebackMetrics": {
+        "properties": {
+          "total_disputes_processed": {
+            "type": "integer",
+            "title": "Total Disputes Processed"
+          },
+          "avg_evidence_completeness": {
+            "type": "number",
+            "title": "Avg Evidence Completeness"
+          },
+          "avg_win_probability": {
+            "type": "number",
+            "title": "Avg Win Probability"
+          },
+          "avg_generation_time_seconds": {
+            "type": "number",
+            "title": "Avg Generation Time Seconds"
+          },
+          "groundedness_pass_rate": {
+            "type": "number",
+            "title": "Groundedness Pass Rate"
+          },
+          "avg_evidence_citation_rate": {
+            "type": "number",
+            "title": "Avg Evidence Citation Rate"
+          },
+          "avg_ops_time_saved_minutes": {
+            "type": "number",
+            "title": "Avg Ops Time Saved Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_disputes_processed",
+          "avg_evidence_completeness",
+          "avg_win_probability",
+          "avg_generation_time_seconds",
+          "groundedness_pass_rate",
+          "avg_evidence_citation_rate",
+          "avg_ops_time_saved_minutes"
+        ],
+        "title": "ChargebackMetrics",
+        "description": "Measured telemetry from processed chargeback disputes (zero simulated values)."
+      },
+      "ChargebackRequest": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "title": "Transaction Id"
+          },
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code",
+            "description": "Visa/RuPay reason code e.g. '4855'"
+          },
+          "merchant_name": {
+            "type": "string",
+            "title": "Merchant Name",
+            "default": "Merchant"
+          },
+          "chargeback_filed_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chargeback Filed Date"
+          },
+          "order_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Amount"
+          },
+          "product_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Category"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          },
+          "customer_email_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Email Hash"
+          },
+          "delivery_tracking_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Tracking Id"
+          },
+          "delivery_confirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Confirmed"
+          },
+          "delivery_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Date"
+          },
+          "delivery_otp_verified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Otp Verified"
+          },
+          "customer_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Ip"
+          },
+          "device_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Fingerprint"
+          },
+          "customer_login_post_delivery": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Login Post Delivery"
+          },
+          "return_requested": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Requested"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "order_id",
+          "reason_code"
+        ],
+        "title": "ChargebackRequest",
+        "description": "Input for the chargeback evidence & rebuttal pipeline."
+      },
+      "ChargebackResponse": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "title": "Transaction Id"
+          },
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "reason_description": {
+            "type": "string",
+            "title": "Reason Description"
+          },
+          "network": {
+            "type": "string",
+            "title": "Network"
+          },
+          "filing_deadline": {
+            "type": "string",
+            "title": "Filing Deadline"
+          },
+          "days_remaining": {
+            "type": "integer",
+            "title": "Days Remaining"
+          },
+          "win_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Win Probability"
+          },
+          "evidence_items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "type": "array",
+            "title": "Evidence Items"
+          },
+          "evidence_completeness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Evidence Completeness"
+          },
+          "dispute_letter": {
+            "type": "string",
+            "title": "Dispute Letter"
+          },
+          "ops_time_saved_minutes": {
+            "type": "number",
+            "title": "Ops Time Saved Minutes"
+          },
+          "generation_time_seconds": {
+            "type": "number",
+            "title": "Generation Time Seconds"
+          },
+          "model_used": {
+            "type": "string",
+            "title": "Model Used"
+          },
+          "groundedness_passed": {
+            "type": "boolean",
+            "title": "Groundedness Passed",
+            "default": true
+          },
+          "hallucination_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hallucination Flags"
+          },
+          "evidence_citation_rate": {
+            "type": "number",
+            "title": "Evidence Citation Rate",
+            "default": 1.0
+          },
+          "circuit_state": {
+            "type": "string",
+            "title": "Circuit State",
+            "default": "CLOSED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "order_id",
+          "reason_code",
+          "reason_description",
+          "network",
+          "filing_deadline",
+          "days_remaining",
+          "win_probability",
+          "evidence_items",
+          "evidence_completeness",
+          "dispute_letter",
+          "ops_time_saved_minutes",
+          "generation_time_seconds",
+          "model_used"
+        ],
+        "title": "ChargebackResponse",
+        "description": "Output from the chargeback evidence & groundedness pipeline."
+      },
+      "EvaluationMetrics": {
+        "properties": {
+          "total_test_samples": {
+            "type": "integer",
+            "title": "Total Test Samples"
+          },
+          "fraud_samples": {
+            "type": "integer",
+            "title": "Fraud Samples"
+          },
+          "legit_samples": {
+            "type": "integer",
+            "title": "Legit Samples"
+          },
+          "true_positives": {
+            "type": "integer",
+            "title": "True Positives"
+          },
+          "false_positives": {
+            "type": "integer",
+            "title": "False Positives"
+          },
+          "true_negatives": {
+            "type": "integer",
+            "title": "True Negatives"
+          },
+          "false_negatives": {
+            "type": "integer",
+            "title": "False Negatives"
+          },
+          "precision": {
+            "type": "number",
+            "title": "Precision"
+          },
+          "recall": {
+            "type": "number",
+            "title": "Recall"
+          },
+          "f1_score": {
+            "type": "number",
+            "title": "F1 Score"
+          },
+          "auroc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auroc"
+          },
+          "pr_auc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Auc"
+          },
+          "brier_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier Score"
+          },
+          "false_positive_rate": {
+            "type": "number",
+            "title": "False Positive Rate"
+          },
+          "fp_cost_inr": {
+            "type": "number",
+            "title": "Fp Cost Inr"
+          },
+          "tp_savings_inr": {
+            "type": "number",
+            "title": "Tp Savings Inr"
+          },
+          "fn_loss_inr": {
+            "type": "number",
+            "title": "Fn Loss Inr"
+          },
+          "net_impact_inr": {
+            "type": "number",
+            "title": "Net Impact Inr"
+          },
+          "avg_inference_time_ms": {
+            "type": "number",
+            "title": "Avg Inference Time Ms"
+          },
+          "p50_inference_time_ms": {
+            "type": "number",
+            "title": "P50 Inference Time Ms",
+            "default": 0.0
+          },
+          "p95_inference_time_ms": {
+            "type": "number",
+            "title": "P95 Inference Time Ms",
+            "default": 0.0
+          },
+          "p99_inference_time_ms": {
+            "type": "number",
+            "title": "P99 Inference Time Ms",
+            "default": 0.0
+          },
+          "threshold_used": {
+            "type": "integer",
+            "title": "Threshold Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_test_samples",
+          "fraud_samples",
+          "legit_samples",
+          "true_positives",
+          "false_positives",
+          "true_negatives",
+          "false_negatives",
+          "precision",
+          "recall",
+          "f1_score",
+          "false_positive_rate",
+          "fp_cost_inr",
+          "tp_savings_inr",
+          "fn_loss_inr",
+          "net_impact_inr",
+          "avg_inference_time_ms",
+          "threshold_used"
+        ],
+        "title": "EvaluationMetrics",
+        "description": "Metrics from evaluating the risk scorer on held-out test set."
+      },
+      "EvidenceItem": {
+        "properties": {
+          "evidence_type": {
+            "type": "string",
+            "title": "Evidence Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evidence_type",
+          "status",
+          "detail"
+        ],
+        "title": "EvidenceItem",
+        "description": "A single piece of evidence for a chargeback dispute."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "RiskBand": {
+        "type": "string",
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ],
+        "title": "RiskBand"
+      },
+      "RiskScoreRequest": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "title": "Transaction Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant Id"
+          },
+          "order_amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Order Amount",
+            "description": "Order value in \u20b9"
+          },
+          "product_category": {
+            "type": "string",
+            "title": "Product Category"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "customer_return_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Customer Return Rate",
+            "default": 0.0
+          },
+          "customer_dispute_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Customer Dispute Count",
+            "default": 0
+          },
+          "customer_account_age_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Customer Account Age Days",
+            "default": 0
+          },
+          "orders_last_30_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Last 30 Days"
+          },
+          "first_order": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Order"
+          },
+          "delivery_pincode_tier": {
+            "type": "string",
+            "title": "Delivery Pincode Tier",
+            "default": "Tier1"
+          },
+          "time_of_day": {
+            "type": "string",
+            "title": "Time Of Day",
+            "default": "afternoon"
+          },
+          "basket_has_multiple_high_value": {
+            "type": "boolean",
+            "title": "Basket Has Multiple High Value",
+            "default": false
+          },
+          "discount_percentage": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Discount Percentage",
+            "default": 0.0
+          },
+          "device_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Fingerprint"
+          },
+          "customer_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Ip"
+          },
+          "email_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Domain"
+          },
+          "timestamp_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp Sec"
+          },
+          "enable_llm_review": {
+            "type": "boolean",
+            "title": "Enable Llm Review",
+            "description": "Enable Stage 2 LLM review only when Stage 1 probability falls in gray zone.",
+            "default": false
+          },
+          "commit_to_feature_store": {
+            "type": "boolean",
+            "title": "Commit To Feature Store",
+            "description": "Whether to record this event into the CausalFeatureStore after feature extraction.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "order_amount",
+          "product_category",
+          "payment_method"
+        ],
+        "title": "RiskScoreRequest",
+        "description": "Input for the two-stage cascade fraud & return-risk scorer."
+      },
+      "RiskScoreResponse": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "title": "Transaction Id"
+          },
+          "risk_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Risk Score"
+          },
+          "calibrated_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Calibrated Probability",
+            "default": 0.0
+          },
+          "risk_band": {
+            "$ref": "#/components/schemas/RiskBand"
+          },
+          "top_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Top Reasons"
+          },
+          "recommended_action": {
+            "type": "string",
+            "title": "Recommended Action"
+          },
+          "false_positive_cost": {
+            "type": "string",
+            "title": "False Positive Cost"
+          },
+          "inference_time_ms": {
+            "type": "number",
+            "title": "Inference Time Ms"
+          },
+          "model_used": {
+            "type": "string",
+            "title": "Model Used"
+          },
+          "cascade_stage": {
+            "type": "string",
+            "title": "Cascade Stage",
+            "default": "stage1_ml"
+          },
+          "llm_invoked": {
+            "type": "boolean",
+            "title": "Llm Invoked",
+            "default": false
+          },
+          "causal_signals": {
+            "type": "object",
+            "title": "Causal Signals"
+          },
+          "scored_at": {
+            "type": "string",
+            "title": "Scored At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "risk_score",
+          "risk_band",
+          "top_reasons",
+          "recommended_action",
+          "false_positive_cost",
+          "inference_time_ms",
+          "model_used",
+          "scored_at"
+        ],
+        "title": "RiskScoreResponse",
+        "description": "Output from the two-stage cascade risk scorer."
+      },
+      "TransactionRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "merchant_id": {
+            "type": "string",
+            "title": "Merchant Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "order_amount": {
+            "type": "number",
+            "title": "Order Amount"
+          },
+          "product_category": {
+            "type": "string",
+            "title": "Product Category"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "city_tier": {
+            "type": "string",
+            "title": "City Tier"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "is_fraud": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Fraud"
+          },
+          "risk_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Score"
+          },
+          "risk_band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Band"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "merchant_id",
+          "customer_id",
+          "order_amount",
+          "product_category",
+          "payment_method",
+          "city_tier",
+          "created_at"
+        ],
+        "title": "TransactionRecord",
+        "description": "A transaction record joined with latest risk score."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

@@ -1,36 +1,55 @@
 """
 RiskCheck — FastAPI Application
-Main entry point for the backend API server.
+Production lifespan startup (DB schema initialization, ML bundle loading, FeatureStore warmup).
 """
+from __future__ import annotations
+
 import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import router
-from app.models.database import init_db
+from app.api.routes import _risk_scorer, router, warmup_feature_store_from_db
 from app.config import API_HOST, API_PORT
+from app.models.database import init_db
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger(__name__)
 
-# Create FastAPI app
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Initialize DB, load calibrated ML bundle, and warm causal streaming feature store."""
+    logger.info("RiskCheck API starting up...")
+    init_db()
+    _risk_scorer.reload_model()
+    warmed = warmup_feature_store_from_db()
+    logger.info(
+        "Ready | ML=%s | FeatureStore events=%d",
+        _risk_scorer.bundle.model_version if _risk_scorer.bundle else "heuristic-fallback",
+        warmed,
+    )
+    yield
+    logger.info("RiskCheck API shutting down cleanly.")
+
+
 app = FastAPI(
     title="RiskCheck API",
     description=(
-        "Merchant fraud screening and chargeback defense service. "
-        "Scores transactions for return/refund fraud risk and generates "
-        "chargeback dispute evidence responses."
+        "Two-stage cascade merchant fraud screening and grounded chargeback rebuttal service. "
+        "Stage 1 executes sub-5ms causal streaming features + calibrated XGBoost/LightGBM + TreeSHAP; "
+        "Stage 2 performs circuit-breaker-protected LLM review and dispute drafting."
     ),
-    version="1.0.0",
+    version="2.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
-# CORS — allow all for demo
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -39,33 +58,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routes
 app.include_router(router)
-
-
-@app.on_event("startup")
-async def startup():
-    """Initialize database on startup."""
-    logger.info("🛡️  RiskCheck API starting up...")
-    init_db()
-    logger.info("📦 Database initialized.")
-    logger.info(f"🚀 API ready at http://{API_HOST}:{API_PORT}")
-    logger.info("📖 Docs at http://localhost:8000/docs")
 
 
 @app.get("/")
 async def root():
-    """Root endpoint — API info."""
+    """Root endpoint — API summary & health links."""
     return {
         "name": "RiskCheck",
-        "tagline": "Pre-fulfillment order risk scoring and post-transaction chargeback defense.",
-        "version": "1.0.0",
+        "version": "2.0.0",
+        "tagline": "Causal sub-5ms fraud scoring and grounded chargeback defense.",
         "endpoints": {
             "docs": "/docs",
+            "openapi": "/openapi.json",
             "score": "POST /api/score",
+            "score_batch": "POST /api/score/batch",
             "dispute": "POST /api/dispute",
             "transactions": "GET /api/transactions",
             "metrics": "GET /api/metrics",
+            "chargeback_metrics": "GET /api/chargeback-metrics",
+            "benchmarks": "GET /api/benchmarks",
             "generate_data": "POST /api/generate-data",
             "evaluate": "POST /api/evaluate",
             "health": "GET /api/health",

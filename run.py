@@ -12,7 +12,7 @@ PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 
 def start_api():
     """Start the FastAPI backend."""
-    print("🚀 Starting RiskCheck API server...")
+    print("Starting RiskCheck API server...")
     subprocess.run([
         sys.executable, "-m", "uvicorn",
         "app.main:app",
@@ -24,7 +24,7 @@ def start_api():
 
 def start_dashboard():
     """Start the Streamlit dashboard."""
-    print("📊 Starting RiskCheck Dashboard...")
+    print("Starting RiskCheck Dashboard...")
     subprocess.run([
         sys.executable, "-m", "streamlit", "run",
         "dashboard/app.py",
@@ -35,7 +35,7 @@ def start_dashboard():
 
 def generate_data():
     """Generate synthetic data."""
-    print("📦 Generating synthetic data...")
+    print("Generating synthetic data...")
     from app.models.database import init_db
     init_db()
     from app.data.generator import generate_to_csv
@@ -61,7 +61,7 @@ if __name__ == "__main__":
             print("Usage: python run.py [api|dashboard|generate|evaluate]")
     else:
         print("""
-🛡️  RiskCheck — Merchant Fraud Screening & Chargeback Defense
+RiskCheck — Merchant Fraud Screening & Chargeback Defense
 
 Commands:
   python run.py generate    Generate synthetic data (10,000 transactions)

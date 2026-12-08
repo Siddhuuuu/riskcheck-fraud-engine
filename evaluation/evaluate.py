@@ -1,207 +1,140 @@
 """
-RiskCheck — Standalone Evaluation Script
-Scores the test set and prints a detailed evaluation report.
-Usage: python -m evaluation.evaluate
+RiskCheck — Standalone Causal Test-Set Evaluation Script
+Usage: python -m evaluation.evaluate [threshold]
 """
-import asyncio
-import sys
-import os
-import json
-import time
+from __future__ import annotations
 
-# Add project root to path
+import asyncio
+import json
+import os
+import sys
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import numpy as np
-import pandas as pd
-from sklearn.metrics import confusion_matrix, roc_curve, roc_auc_score
 import matplotlib
-matplotlib.use('Agg')
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from sklearn.metrics import confusion_matrix, roc_curve
 
-from app.models.database import get_session, Transaction, Customer, RiskScore, init_db
-from app.models.schemas import RiskScoreRequest
+from app.api.routes import _load_eval_rows, _persist_eval_scores
+from app.config import DATA_DIR
+from app.core.feature_store import CausalFeatureStore
 from app.core.risk_scorer import RiskScorer
-from app.config import AVG_ORDER_VALUE, AVG_FRAUD_LOSS, DATA_DIR
-from evaluation.metrics import compute_risk_metrics, compute_financial_impact
+from app.models.database import RiskScore, init_db
+from app.models.schemas import RiskScoreRequest
+from evaluation.metrics import compute_risk_metrics
 
 
 async def run_evaluation(threshold: int = 50):
-    """Score all test-set transactions and compute evaluation metrics."""
+    """Score chronological test-set transactions through isolated CausalFeatureStore + ML."""
     init_db()
-    session = get_session()
+    try:
+        train_rows, test_rows, cust_map = _load_eval_rows()
+    except Exception:
+        print("[ERROR] No test-set transactions found. Run `POST /api/generate-data` first.")
+        return None
 
-    # Get test set
-    test_txns = session.query(Transaction).filter(
-        Transaction.dataset_split == "test"
-    ).all()
+    print("\nRiskCheck Chronological Evaluation")
+    print("=" * 64)
+    print(f"Train Warmup: {len(train_rows):,} | OOT Test: {len(test_rows):,} | Threshold: {threshold}")
+    print("=" * 64)
 
-    if not test_txns:
-        print("❌ No test-set transactions found. Run data generation first:")
-        print("   POST http://localhost:8000/api/generate-data")
-        session.close()
-        return
+    store = CausalFeatureStore()
+    store.warmup([
+        {
+            "customer_id": r["customer_id"],
+            "amount": r["order_amount"],
+            "timestamp_sec": r["timestamp_sec"],
+            "device_fingerprint": r["device_fingerprint"],
+            "ip_address": r["customer_ip"],
+        }
+        for r in train_rows
+    ])
+    scorer = RiskScorer(feature_store=store)
 
-    print(f"\n🛡️  RiskCheck Evaluation")
-    print(f"{'='*60}")
-    print(f"Test set size: {len(test_txns)} transactions")
-    print(f"Threshold: {threshold}")
-    print(f"{'='*60}\n")
+    y_true, y_pred, y_probs, inference_times, db_scores = [], [], [], [], []
 
-    scorer = RiskScorer()
-
-    y_true = []
-    y_pred = []
-    y_scores = []
-    inference_times = []
-
-    total = len(test_txns)
-    for i, txn in enumerate(test_txns):
-        # Get customer info
-        customer = session.query(Customer).filter(
-            Customer.id == txn.customer_id
-        ).first()
-
+    for row in test_rows:
+        cinfo = cust_map.get(row["customer_id"], {})
         req = RiskScoreRequest(
-            transaction_id=txn.id,
-            order_amount=txn.order_amount,
-            product_category=txn.product_category,
-            payment_method=txn.payment_method,
-            customer_return_rate=customer.return_rate if customer else 0.0,
-            customer_dispute_count=customer.dispute_count if customer else 0,
-            customer_account_age_days=customer.account_age_days if customer else 365,
-            orders_last_30_days=0,
-            first_order=customer.first_order if customer else False,
-            delivery_pincode_tier=txn.city_tier or "Tier1",
-            time_of_day="afternoon",
-            basket_has_multiple_high_value=txn.basket_has_multiple_high_value or False,
-            discount_percentage=txn.discount_percentage or 0.0,
+            transaction_id=row["id"],
+            customer_id=row["customer_id"],
+            merchant_id=row["merchant_id"],
+            order_amount=row["order_amount"],
+            product_category=row["product_category"],
+            payment_method=row["payment_method"],
+            customer_return_rate=cinfo.get("return_rate", 0.0),
+            customer_dispute_count=cinfo.get("dispute_count", 0),
+            customer_account_age_days=cinfo.get("account_age_days", 365),
+            delivery_pincode_tier=row["city_tier"] or "Tier1",
+            time_of_day=row["time_of_day"],
+            basket_has_multiple_high_value=row["basket_has_multiple_high_value"],
+            discount_percentage=row["discount_percentage"],
+            device_fingerprint=row["device_fingerprint"],
+            customer_ip=row["customer_ip"],
+            timestamp_sec=row["timestamp_sec"],
+            enable_llm_review=False,
+            commit_to_feature_store=True,
+        )
+        res = await scorer.score_transaction(req)
+        y_true.append(1 if row["is_fraud"] else 0)
+        y_pred.append(1 if res.risk_score >= threshold else 0)
+        y_probs.append(res.calibrated_probability)
+        inference_times.append(res.inference_time_ms)
+        db_scores.append(
+            RiskScore(
+                transaction_id=row["id"],
+                score=res.risk_score,
+                calibrated_probability=res.calibrated_probability,
+                risk_band=res.risk_band.value,
+                reasoning="; ".join(res.top_reasons),
+                recommended_action=res.recommended_action,
+                model_version=res.model_used,
+                inference_time_ms=res.inference_time_ms,
+            )
         )
 
-        result = await scorer.score_transaction(req)
+    _persist_eval_scores(db_scores)
+    metrics = compute_risk_metrics(y_true, y_pred, y_probs, threshold, inference_times)
 
-        y_true.append(1 if txn.is_fraud else 0)
-        y_pred.append(1 if result.risk_score >= threshold else 0)
-        y_scores.append(result.risk_score)
-        inference_times.append(result.inference_time_ms)
-
-        # Save score
-        try:
-            db_score = RiskScore(
-                transaction_id=txn.id,
-                score=result.risk_score,
-                risk_band=result.risk_band.value,
-                reasoning="; ".join(result.top_reasons),
-                recommended_action=result.recommended_action,
-                model_version=result.model_used,
-                inference_time_ms=result.inference_time_ms,
-            )
-            session.add(db_score)
-            if (i + 1) % 100 == 0:
-                session.commit()
-        except Exception:
-            pass
-
-        # Progress
-        if (i + 1) % 50 == 0 or (i + 1) == total:
-            pct = (i + 1) / total * 100
-            print(f"  Scored {i+1}/{total} ({pct:.0f}%)")
-
-    session.commit()
-    session.close()
-
-    # Compute metrics
-    metrics = compute_risk_metrics(
-        y_true, y_pred, y_scores, threshold, inference_times
+    print(
+        f"\nAUROC={metrics.auroc} | PR-AUC={metrics.pr_auc} | Brier={metrics.brier_score} | "
+        f"Prec={metrics.precision:.3f} | Rec={metrics.recall:.3f} | FPR={metrics.false_positive_rate:.3f}"
     )
+    print(f"Latency (ms): Avg={metrics.avg_inference_time_ms} | P50={metrics.p50_inference_time_ms} | P99={metrics.p99_inference_time_ms}")
+    print(f"Net Financial Impact: ₹{metrics.net_impact_inr:,.2f}")
 
-    # Print report
-    print(f"\n{'='*60}")
-    print(f"📊 EVALUATION RESULTS")
-    print(f"{'='*60}\n")
+    cm = confusion_matrix(y_true, y_pred, labels=[0, 1])
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+    axes[0].imshow(cm, interpolation="nearest", cmap=plt.cm.Blues)
+    axes[0].set_title("Confusion Matrix (OOT Test)")
+    axes[0].set_xticks([0, 1])
+    axes[0].set_yticks([0, 1])
+    axes[0].set_xticklabels(["Legit", "Fraud"])
+    axes[0].set_yticklabels(["Legit", "Fraud"])
+    for i in range(2):
+        for j in range(2):
+            axes[0].text(j, i, str(cm[i][j]), ha="center", va="center", color="white" if cm[i][j] > cm.max() / 2 else "black")
 
-    print(f"Classification Metrics (threshold={threshold}):")
-    print(f"  Precision:       {metrics.precision:.4f}")
-    print(f"  Recall:          {metrics.recall:.4f}")
-    print(f"  F1 Score:        {metrics.f1_score:.4f}")
-    print(f"  AUROC:           {metrics.auroc:.4f}" if metrics.auroc else "  AUROC:           N/A")
-    print(f"  FP Rate:         {metrics.false_positive_rate:.4f}")
-    print()
+    if metrics.auroc is not None:
+        fpr_c, tpr_c, _ = roc_curve(y_true, y_probs)
+        axes[1].plot(fpr_c, tpr_c, "b-", lw=2, label=f"AUROC = {metrics.auroc:.4f} | PR-AUC = {metrics.pr_auc:.4f}")
+        axes[1].plot([0, 1], [0, 1], "r--", alpha=0.5)
+        axes[1].set_title("ROC Curve")
+        axes[1].legend(loc="lower right")
+        axes[1].grid(True, alpha=0.25)
 
-    print(f"Confusion Matrix:")
-    print(f"  True Positives:  {metrics.true_positives}")
-    print(f"  False Positives: {metrics.false_positives}")
-    print(f"  True Negatives:  {metrics.true_negatives}")
-    print(f"  False Negatives: {metrics.false_negatives}")
-    print()
+    plt.tight_layout()
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    plt.savefig(str(DATA_DIR / "evaluation_results.png"), dpi=150, bbox_inches="tight")
+    plt.close(fig)
 
-    print(f"💰 Financial Impact:")
-    print(f"  ₹ FP Cost (lost sales):  ₹{metrics.fp_cost_inr:,.2f}")
-    print(f"  ₹ TP Savings (caught):   ₹{metrics.tp_savings_inr:,.2f}")
-    print(f"  ₹ FN Loss (missed):      ₹{metrics.fn_loss_inr:,.2f}")
-    print(f"  ₹ Net Impact:            ₹{metrics.net_impact_inr:,.2f}")
-    print()
-
-    print(f"⏱️  Avg Inference Time:     {metrics.avg_inference_time_ms:.1f} ms")
-    print(f"{'='*60}\n")
-
-    # Save confusion matrix plot
-    try:
-        cm = confusion_matrix(y_true, y_pred, labels=[0, 1])
-        fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-
-        # Confusion Matrix
-        ax = axes[0]
-        im = ax.imshow(cm, interpolation='nearest', cmap=plt.cm.Blues)
-        ax.set_title('Confusion Matrix', fontsize=14, fontweight='bold')
-        ax.set_ylabel('Actual', fontsize=12)
-        ax.set_xlabel('Predicted', fontsize=12)
-        ax.set_xticks([0, 1])
-        ax.set_yticks([0, 1])
-        ax.set_xticklabels(['Legit', 'Fraud'])
-        ax.set_yticklabels(['Legit', 'Fraud'])
-
-        for i in range(2):
-            for j in range(2):
-                ax.text(j, i, str(cm[i][j]),
-                        ha="center", va="center", fontsize=16,
-                        color="white" if cm[i][j] > cm.max()/2 else "black")
-
-        # ROC Curve
-        ax2 = axes[1]
-        if metrics.auroc is not None:
-            fpr_curve, tpr_curve, _ = roc_curve(
-                y_true, [s / 100.0 for s in y_scores]
-            )
-            ax2.plot(fpr_curve, tpr_curve, 'b-', linewidth=2,
-                     label=f'AUROC = {metrics.auroc:.4f}')
-            ax2.plot([0, 1], [0, 1], 'r--', alpha=0.5, label='Random')
-            ax2.set_xlabel('False Positive Rate', fontsize=12)
-            ax2.set_ylabel('True Positive Rate', fontsize=12)
-            ax2.set_title('ROC Curve', fontsize=14, fontweight='bold')
-            ax2.legend(fontsize=11)
-            ax2.grid(True, alpha=0.3)
-
-        plt.tight_layout()
-        plot_path = str(DATA_DIR / "evaluation_results.png")
-        plt.savefig(plot_path, dpi=150, bbox_inches='tight')
-        plt.close()
-        print(f"📈 Plots saved to: {plot_path}")
-    except Exception as e:
-        print(f"⚠️  Failed to save plots: {e}")
-
-    # Save metrics to JSON
-    try:
-        metrics_path = str(DATA_DIR / "evaluation_metrics.json")
-        with open(metrics_path, 'w') as f:
-            json.dump(metrics.model_dump(), f, indent=2)
-        print(f"📋 Metrics saved to: {metrics_path}")
-    except Exception as e:
-        print(f"⚠️  Failed to save metrics: {e}")
+    with open(DATA_DIR / "evaluation_metrics.json", "w", encoding="utf-8") as f:
+        json.dump(metrics.model_dump(), f, indent=2)
 
     return metrics
 
 
 if __name__ == "__main__":
-    threshold = int(sys.argv[1]) if len(sys.argv) > 1 else 50
-    asyncio.run(run_evaluation(threshold))
+    thresh = int(sys.argv[1]) if len(sys.argv) > 1 else 50
+    asyncio.run(run_evaluation(thresh))

@@ -4,24 +4,46 @@ All project constants, thresholds, and configuration values.
 """
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
 # ─── Paths ───────────────────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).parent.parent
+load_dotenv(PROJECT_ROOT / ".env", override=False)
+
 DATA_DIR = PROJECT_ROOT / "data"
+ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 DB_PATH = PROJECT_ROOT / "data" / "riskcheck.db"
 
-# ─── Ollama Configuration ────────────────────────────────────────────
+# ─── LLM Gateway & Circuit Breaker Configuration ───────────────────────
+# Modes:
+#   "auto"   -> uses OpenAI-compatible API if LLM_API_KEY is set, else tries local Ollama with circuit-breaker fallback
+#   "openai" -> OpenAI-compatible free/cloud API (Groq, OpenRouter, Together, vLLM)
+#   "ollama" -> Local Ollama server
+#   "none"   -> Pure deterministic ML + Grounded Template mode (zero LLM network calls)
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "auto")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-RISK_SCORER_MODEL = os.getenv("RISK_SCORER_MODEL", "phi4-mini:latest")
-CHARGEBACK_MODEL = os.getenv("CHARGEBACK_MODEL", "qwen3:8b")
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.groq.com/openai/v1")
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+RISK_SCORER_MODEL = os.getenv("RISK_SCORER_MODEL", "llama-3.1-8b-instant")
+CHARGEBACK_MODEL = os.getenv("CHARGEBACK_MODEL", "llama-3.1-8b-instant")
+
+CIRCUIT_BREAKER_FAIL_THRESHOLD = int(os.getenv("CIRCUIT_BREAKER_FAIL_THRESHOLD", "3"))
+CIRCUIT_BREAKER_COOLDOWN_SEC = float(os.getenv("CIRCUIT_BREAKER_COOLDOWN_SEC", "30.0"))
+
+# ─── Two-Stage Cascade Configuration ─────────────────────────────────
+# Stage 1 calibrated ML probability bounds for routing borderline transactions to Stage 2 LLM
+# Calibrated to checkout_25k empirical prevalence (19.68%) and policy tiers
+CASCADE_GRAY_ZONE_LOW = float(os.getenv("CASCADE_GRAY_ZONE_LOW", "0.25"))
+CASCADE_GRAY_ZONE_HIGH = float(os.getenv("CASCADE_GRAY_ZONE_HIGH", "0.70"))
+DEFAULT_DECISION_THRESHOLD = int(os.getenv("DEFAULT_DECISION_THRESHOLD", "37"))
 
 # ─── Risk Score Thresholds ───────────────────────────────────────────
-# Configurable per merchant — these are sensible defaults
+# Aligned with checkout_25k OOT calibration tiers (step_up@1.5%FPR=62, auto_block@0.5%FPR=78)
 RISK_THRESHOLDS = {
-    "LOW": (0, 35),
-    "MEDIUM": (36, 65),
-    "HIGH": (66, 85),
-    "CRITICAL": (86, 100),
+    "LOW": (0, 24),
+    "MEDIUM": (25, 61),
+    "HIGH": (62, 77),
+    "CRITICAL": (78, 100),
 }
 
 # ─── Risk Band → Recommended Actions ────────────────────────────────
@@ -176,7 +198,5 @@ API_PORT = 8000
 DASHBOARD_PORT = 8501
 
 # ─── LLM Inference Timeouts ─────────────────────────────────────────
-# Set short so rule-based fallback fires fast when Ollama is offline.
-# When Ollama IS running, it will complete within this window on CPU.
-RISK_SCORE_TIMEOUT_SEC = 3     # phi4-mini: 3s or fallback
-CHARGEBACK_TIMEOUT_SEC = 5     # qwen3:8b: 5s or fallback
+RISK_SCORE_TIMEOUT_SEC = float(os.getenv("RISK_SCORE_TIMEOUT_SEC", "5.0"))
+CHARGEBACK_TIMEOUT_SEC = float(os.getenv("CHARGEBACK_TIMEOUT_SEC", "12.0"))

@@ -1,0 +1,999 @@
+{
+  "benchmarks": {
+    "generated_at": "2026-12-08T07:23:45Z",
+    "benchmarks": {
+      "ieee_cis_590k": {
+        "dataset": "IEEE-CIS E-Commerce (590,540 Real Txns)",
+        "device_used": "cuda",
+        "xgb_best_iteration": 405,
+        "xgb_train_sec": 7.5,
+        "lgb_train_sec": 47.0,
+        "blend_weight_xgb": 0.0,
+        "cost_optimal_threshold": 10,
+        "val_calib_expected_value": 164778.43,
+        "split_sizes": {
+          "train": 383851,
+          "val_early": 59054,
+          "val_calib": 59054,
+          "test_oot": 88581
+        },
+        "top_features_by_gain": [
+          {
+            "feature": "C4",
+            "gain": 3546.28
+          },
+          {
+            "feature": "C8",
+            "gain": 1785.86
+          },
+          {
+            "feature": "recipient_email_domain_te_train",
+            "gain": 1457.55
+          },
+          {
+            "feature": "C14",
+            "gain": 942.72
+          },
+          {
+            "feature": "D3",
+            "gain": 787.77
+          },
+          {
+            "feature": "C12",
+            "gain": 736.72
+          },
+          {
+            "feature": "card6_te_train",
+            "gain": 643.92
+          },
+          {
+            "feature": "card6_freq_train",
+            "gain": 586.2
+          },
+          {
+            "feature": "C1",
+            "gain": 570.97
+          },
+          {
+            "feature": "C5",
+            "gain": 488.63
+          },
+          {
+            "feature": "M4_enc",
+            "gain": 398.21
+          },
+          {
+            "feature": "C13",
+            "gain": 397.65
+          }
+        ],
+        "ablation": [
+          {
+            "model_name": "Heuristic Rules",
+            "samples": 88581,
+            "fraud_count": 3083,
+            "fraud_rate": 0.0348,
+            "auroc": 0.5597,
+            "pr_auc": 0.0443,
+            "brier_score": 0.14357,
+            "recall_at_1pct_fpr": 0.0169,
+            "recall_at_5pct_fpr": 0.0863,
+            "threshold_pct": 65,
+            "precision": 0.0793,
+            "recall": 0.0461,
+            "f1_score": 0.0583,
+            "false_positive_rate": 0.0193,
+            "true_positives": 142,
+            "false_positives": 1649,
+            "true_negatives": 83849,
+            "false_negatives": 2941,
+            "fp_cost": 42739.09,
+            "tp_savings": 58936.61,
+            "fn_loss": 410671.91,
+            "net_impact": 16197.52,
+            "currency": "USD",
+            "inference_ms_total": 0.0
+          },
+          {
+            "model_name": "Logistic Reg.",
+            "samples": 88581,
+            "fraud_count": 3083,
+            "fraud_rate": 0.0348,
+            "auroc": 0.8054,
+            "pr_auc": 0.1308,
+            "brier_score": 0.1964,
+            "recall_at_1pct_fpr": 0.0263,
+            "recall_at_5pct_fpr": 0.3143,
+            "threshold_pct": 81,
+            "precision": 0.173,
+            "recall": 0.3857,
+            "f1_score": 0.2388,
+            "false_positive_rate": 0.0665,
+            "true_positives": 1189,
+            "false_positives": 5685,
+            "true_negatives": 79813,
+            "false_negatives": 1894,
+            "fp_cost": 42504.62,
+            "tp_savings": 132773.57,
+            "fn_loss": 336834.95,
+            "net_impact": 90268.95,
+            "currency": "USD",
+            "inference_ms_total": 99.13
+          },
+          {
+            "model_name": "XGBoost (CUDA)",
+            "samples": 88581,
+            "fraud_count": 3083,
+            "fraud_rate": 0.0348,
+            "auroc": 0.892,
+            "pr_auc": 0.4881,
+            "brier_score": 0.04737,
+            "recall_at_1pct_fpr": 0.4077,
+            "recall_at_5pct_fpr": 0.589,
+            "threshold_pct": 44,
+            "precision": 0.2824,
+            "recall": 0.6111,
+            "f1_score": 0.3863,
+            "false_positive_rate": 0.056,
+            "true_positives": 1884,
+            "false_positives": 4787,
+            "true_negatives": 80711,
+            "false_negatives": 1199,
+            "fp_cost": 53107.84,
+            "tp_savings": 273233.63,
+            "fn_loss": 196374.89,
+            "net_impact": 220125.79,
+            "currency": "USD",
+            "inference_ms_total": 37.24
+          },
+          {
+            "model_name": "LightGBM",
+            "samples": 88581,
+            "fraud_count": 3083,
+            "fraud_rate": 0.0348,
+            "auroc": 0.9013,
+            "pr_auc": 0.5064,
+            "brier_score": 0.03655,
+            "recall_at_1pct_fpr": 0.4113,
+            "recall_at_5pct_fpr": 0.6134,
+            "threshold_pct": 36,
+            "precision": 0.2898,
+            "recall": 0.627,
+            "f1_score": 0.3964,
+            "false_positive_rate": 0.0554,
+            "true_positives": 1933,
+            "false_positives": 4738,
+            "true_negatives": 80760,
+            "false_negatives": 1150,
+            "fp_cost": 52490.33,
+            "tp_savings": 284791.26,
+            "fn_loss": 184817.27,
+            "net_impact": 232300.92,
+            "currency": "USD",
+            "inference_ms_total": 447.71
+          },
+          {
+            "model_name": "Calibrated Ensemble",
+            "samples": 88581,
+            "fraud_count": 3083,
+            "fraud_rate": 0.0348,
+            "auroc": 0.9013,
+            "pr_auc": 0.5064,
+            "brier_score": 0.02296,
+            "recall_at_1pct_fpr": 0.4113,
+            "recall_at_5pct_fpr": 0.6134,
+            "threshold_pct": 10,
+            "precision": 0.2835,
+            "recall": 0.6364,
+            "f1_score": 0.3922,
+            "false_positive_rate": 0.058,
+            "true_positives": 1962,
+            "false_positives": 4959,
+            "true_negatives": 80539,
+            "false_negatives": 1121,
+            "fp_cost": 54517.32,
+            "tp_savings": 290914.77,
+            "fn_loss": 178693.76,
+            "net_impact": 236397.45,
+            "currency": "USD",
+            "inference_ms_total": 489.03
+          }
+        ]
+      },
+      "creditcard_284k": {
+        "dataset": "ULB CreditCard Fraud (284,807 Real Txns)",
+        "device_used": "cuda",
+        "xgb_best_iteration": 11,
+        "xgb_train_sec": 0.74,
+        "lgb_train_sec": 6.92,
+        "blend_weight_xgb": 0.85,
+        "cost_optimal_threshold": 19,
+        "val_calib_expected_value": 4557.66,
+        "split_sizes": {
+          "train": 185124,
+          "val_early": 28481,
+          "val_calib": 28480,
+          "test_oot": 42722
+        },
+        "top_features_by_gain": [
+          {
+            "feature": "V14",
+            "gain": 1608.78
+          },
+          {
+            "feature": "V17",
+            "gain": 865.41
+          },
+          {
+            "feature": "V12",
+            "gain": 126.65
+          },
+          {
+            "feature": "V10",
+            "gain": 121.41
+          },
+          {
+            "feature": "V4",
+            "gain": 62.35
+          },
+          {
+            "feature": "V28",
+            "gain": 56.89
+          },
+          {
+            "feature": "v_l2_norm",
+            "gain": 55.43
+          },
+          {
+            "feature": "V1",
+            "gain": 48.76
+          },
+          {
+            "feature": "V9",
+            "gain": 46.52
+          },
+          {
+            "feature": "V13",
+            "gain": 45.2
+          },
+          {
+            "feature": "V16",
+            "gain": 42.94
+          },
+          {
+            "feature": "log_amt",
+            "gain": 42.83
+          }
+        ],
+        "ablation": [
+          {
+            "model_name": "Heuristic Rules",
+            "samples": 42722,
+            "fraud_count": 52,
+            "fraud_rate": 0.00122,
+            "auroc": 0.9049,
+            "pr_auc": 0.0251,
+            "brier_score": 0.04131,
+            "recall_at_1pct_fpr": 0.0,
+            "recall_at_5pct_fpr": 0.75,
+            "threshold_pct": 72,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0,
+            "false_positive_rate": 0.0,
+            "true_positives": 0,
+            "false_positives": 0,
+            "true_negatives": 42670,
+            "false_negatives": 52,
+            "fp_cost": 0.0,
+            "tp_savings": 0.0,
+            "fn_loss": 6168.88,
+            "net_impact": 0.0,
+            "currency": "EUR",
+            "inference_ms_total": 0.0
+          },
+          {
+            "model_name": "Logistic Reg.",
+            "samples": 42722,
+            "fraud_count": 52,
+            "fraud_rate": 0.00122,
+            "auroc": 0.9771,
+            "pr_auc": 0.7681,
+            "brier_score": 0.02605,
+            "recall_at_1pct_fpr": 0.8077,
+            "recall_at_5pct_fpr": 0.8846,
+            "threshold_pct": 95,
+            "precision": 0.3388,
+            "recall": 0.7885,
+            "f1_score": 0.474,
+            "false_positive_rate": 0.0019,
+            "true_positives": 41,
+            "false_positives": 80,
+            "true_negatives": 42590,
+            "false_negatives": 11,
+            "fp_cost": 2935.69,
+            "tp_savings": 3815.85,
+            "fn_loss": 2353.03,
+            "net_impact": 880.16,
+            "currency": "EUR",
+            "inference_ms_total": 20.35
+          },
+          {
+            "model_name": "XGBoost (CUDA)",
+            "samples": 42722,
+            "fraud_count": 52,
+            "fraud_rate": 0.00122,
+            "auroc": 0.972,
+            "pr_auc": 0.7668,
+            "brier_score": 0.00063,
+            "recall_at_1pct_fpr": 0.8269,
+            "recall_at_5pct_fpr": 0.8462,
+            "threshold_pct": 42,
+            "precision": 0.7647,
+            "recall": 0.75,
+            "f1_score": 0.7573,
+            "false_positive_rate": 0.0003,
+            "true_positives": 39,
+            "false_positives": 12,
+            "true_negatives": 42658,
+            "false_negatives": 13,
+            "fp_cost": 1469.2,
+            "tp_savings": 3796.48,
+            "fn_loss": 2372.4,
+            "net_impact": 2327.28,
+            "currency": "EUR",
+            "inference_ms_total": 6.82
+          },
+          {
+            "model_name": "LightGBM",
+            "samples": 42722,
+            "fraud_count": 52,
+            "fraud_rate": 0.00122,
+            "auroc": 0.9707,
+            "pr_auc": 0.729,
+            "brier_score": 0.00056,
+            "recall_at_1pct_fpr": 0.8077,
+            "recall_at_5pct_fpr": 0.8462,
+            "threshold_pct": 28,
+            "precision": 0.7255,
+            "recall": 0.7115,
+            "f1_score": 0.7184,
+            "false_positive_rate": 0.0003,
+            "true_positives": 37,
+            "false_positives": 14,
+            "true_negatives": 42656,
+            "false_negatives": 15,
+            "fp_cost": 1349.59,
+            "tp_savings": 3716.6,
+            "fn_loss": 2452.28,
+            "net_impact": 2367.01,
+            "currency": "EUR",
+            "inference_ms_total": 220.35
+          },
+          {
+            "model_name": "Calibrated Ensemble",
+            "samples": 42722,
+            "fraud_count": 52,
+            "fraud_rate": 0.00122,
+            "auroc": 0.972,
+            "pr_auc": 0.7681,
+            "brier_score": 0.00041,
+            "recall_at_1pct_fpr": 0.8269,
+            "recall_at_5pct_fpr": 0.8462,
+            "threshold_pct": 19,
+            "precision": 0.7091,
+            "recall": 0.75,
+            "f1_score": 0.729,
+            "false_positive_rate": 0.0004,
+            "true_positives": 39,
+            "false_positives": 16,
+            "true_negatives": 42654,
+            "false_negatives": 13,
+            "fp_cost": 1475.4,
+            "tp_savings": 3796.48,
+            "fn_loss": 2372.4,
+            "net_impact": 2321.08,
+            "currency": "EUR",
+            "inference_ms_total": 229.46
+          }
+        ]
+      },
+      "checkout_25k": {
+        "dataset": "Semantic Checkout Return & Ring Fraud (25,000 Txns)",
+        "device_used": "cuda",
+        "xgb_best_iteration": 148,
+        "xgb_train_sec": 1.02,
+        "lgb_train_sec": 0.49,
+        "blend_weight_xgb": 0.25,
+        "cost_optimal_threshold": 37,
+        "val_calib_expected_value": 6745830.04,
+        "split_sizes": {
+          "train": 16250,
+          "val_early": 2500,
+          "val_calib": 2500,
+          "test_oot": 3750
+        },
+        "top_features_by_gain": [
+          {
+            "feature": "device_distinct_users_all",
+            "gain": 409.11
+          },
+          {
+            "feature": "ip_distinct_users_all",
+            "gain": 192.81
+          },
+          {
+            "feature": "cod_x_high_risk_cat",
+            "gain": 79.66
+          },
+          {
+            "feature": "cod_x_log_amt",
+            "gain": 75.7
+          },
+          {
+            "feature": "is_cod",
+            "gain": 34.76
+          },
+          {
+            "feature": "return_rate_x_disputes",
+            "gain": 29.42
+          },
+          {
+            "feature": "is_high_risk_category",
+            "gain": 13.23
+          },
+          {
+            "feature": "customer_dispute_count",
+            "gain": 12.85
+          },
+          {
+            "feature": "amt_ratio_to_user_avg",
+            "gain": 10.24
+          },
+          {
+            "feature": "customer_return_rate",
+            "gain": 9.75
+          },
+          {
+            "feature": "log_order_amount",
+            "gain": 9.66
+          },
+          {
+            "feature": "basket_has_multiple_high_value",
+            "gain": 9.05
+          }
+        ],
+        "ablation": [
+          {
+            "model_name": "Heuristic Rules",
+            "samples": 3750,
+            "fraud_count": 738,
+            "fraud_rate": 0.1968,
+            "auroc": 0.8156,
+            "pr_auc": 0.6671,
+            "brier_score": 0.10055,
+            "recall_at_1pct_fpr": 0.4702,
+            "recall_at_5pct_fpr": 0.5271,
+            "threshold_pct": 26,
+            "precision": 0.7115,
+            "recall": 0.5447,
+            "f1_score": 0.617,
+            "false_positive_rate": 0.0541,
+            "true_positives": 402,
+            "false_positives": 163,
+            "true_negatives": 2849,
+            "false_negatives": 336,
+            "fp_cost": 75615.3,
+            "tp_savings": 7084202.82,
+            "fn_loss": 5796300.83,
+            "net_impact": 7008587.52,
+            "currency": "INR",
+            "inference_ms_total": 0.0
+          },
+          {
+            "model_name": "Logistic Reg.",
+            "samples": 3750,
+            "fraud_count": 738,
+            "fraud_rate": 0.1968,
+            "auroc": 0.8724,
+            "pr_auc": 0.7766,
+            "brier_score": 0.12434,
+            "recall_at_1pct_fpr": 0.5217,
+            "recall_at_5pct_fpr": 0.6179,
+            "threshold_pct": 66,
+            "precision": 0.7162,
+            "recall": 0.6396,
+            "f1_score": 0.6757,
+            "false_positive_rate": 0.0621,
+            "true_positives": 472,
+            "false_positives": 187,
+            "true_negatives": 2825,
+            "false_negatives": 266,
+            "fp_cost": 228523.07,
+            "tp_savings": 9673682.51,
+            "fn_loss": 3206821.14,
+            "net_impact": 9445159.44,
+            "currency": "INR",
+            "inference_ms_total": 2.03
+          },
+          {
+            "model_name": "XGBoost (CUDA)",
+            "samples": 3750,
+            "fraud_count": 738,
+            "fraud_rate": 0.1968,
+            "auroc": 0.8678,
+            "pr_auc": 0.7763,
+            "brier_score": 0.08951,
+            "recall_at_1pct_fpr": 0.5203,
+            "recall_at_5pct_fpr": 0.626,
+            "threshold_pct": 48,
+            "precision": 0.7267,
+            "recall": 0.645,
+            "f1_score": 0.6834,
+            "false_positive_rate": 0.0594,
+            "true_positives": 476,
+            "false_positives": 179,
+            "true_negatives": 2833,
+            "false_negatives": 262,
+            "fp_cost": 213755.84,
+            "tp_savings": 9680659.83,
+            "fn_loss": 3199843.82,
+            "net_impact": 9466903.99,
+            "currency": "INR",
+            "inference_ms_total": 6.47
+          },
+          {
+            "model_name": "LightGBM",
+            "samples": 3750,
+            "fraud_count": 738,
+            "fraud_rate": 0.1968,
+            "auroc": 0.8632,
+            "pr_auc": 0.7657,
+            "brier_score": 0.13686,
+            "recall_at_1pct_fpr": 0.4892,
+            "recall_at_5pct_fpr": 0.6179,
+            "threshold_pct": 24,
+            "precision": 0.7605,
+            "recall": 0.6152,
+            "f1_score": 0.6801,
+            "false_positive_rate": 0.0475,
+            "true_positives": 454,
+            "false_positives": 143,
+            "true_negatives": 2869,
+            "false_negatives": 284,
+            "fp_cost": 203801.42,
+            "tp_savings": 9369486.8,
+            "fn_loss": 3511016.85,
+            "net_impact": 9165685.38,
+            "currency": "INR",
+            "inference_ms_total": 1.42
+          },
+          {
+            "model_name": "Calibrated Ensemble",
+            "samples": 3750,
+            "fraud_count": 738,
+            "fraud_rate": 0.1968,
+            "auroc": 0.8687,
+            "pr_auc": 0.7763,
+            "brier_score": 0.08399,
+            "recall_at_1pct_fpr": 0.5203,
+            "recall_at_5pct_fpr": 0.6233,
+            "threshold_pct": 37,
+            "precision": 0.7212,
+            "recall": 0.645,
+            "f1_score": 0.681,
+            "false_positive_rate": 0.0611,
+            "true_positives": 476,
+            "false_positives": 184,
+            "true_negatives": 2828,
+            "false_negatives": 262,
+            "fp_cost": 229817.94,
+            "tp_savings": 9647971.38,
+            "fn_loss": 3232532.27,
+            "net_impact": 9418153.44,
+            "currency": "INR",
+            "inference_ms_total": 8.29
+          }
+        ]
+      }
+    }
+  },
+  "oot_eval_metrics": {
+    "total_test_samples": 2000,
+    "fraud_samples": 362,
+    "legit_samples": 1638,
+    "true_positives": 220,
+    "false_positives": 44,
+    "true_negatives": 1594,
+    "false_negatives": 142,
+    "precision": 0.8333,
+    "recall": 0.6077,
+    "f1_score": 0.7029,
+    "auroc": 0.8801,
+    "pr_auc": 0.7809,
+    "brier_score": 0.07529,
+    "false_positive_rate": 0.0269,
+    "fp_cost_inr": 52800.0,
+    "tp_savings_inr": 396000.0,
+    "fn_loss_inr": 255600.0,
+    "net_impact_inr": 343200.0,
+    "avg_inference_time_ms": 7.32,
+    "p50_inference_time_ms": 6.9,
+    "p95_inference_time_ms": 11.46,
+    "p99_inference_time_ms": 18.5,
+    "threshold_used": 50
+  },
+  "sample_transactions": [
+    {
+      "id": "df985d8f-0d5e-6080-6e49-83d2935b4d11",
+      "merchant_id": "Kaur Cosmetics",
+      "customer_id": "33815e0d-39ba-243a-493d-269eadc90caa",
+      "order_amount": 13860.7,
+      "product_category": "home_appliances",
+      "payment_method": "wallet",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T23:57:01.310768",
+      "is_fraud": false,
+      "risk_score": 9,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "f8c052f1-390d-dc39-f552-004adb7fc5b5",
+      "merchant_id": "Kapoor Lifestyle",
+      "customer_id": "249316b4-ca8c-5366-0729-8d477c659dc9",
+      "order_amount": 2715.43,
+      "product_category": "toys_games",
+      "payment_method": "COD",
+      "city_tier": "Tier3",
+      "created_at": "2026-03-31T23:41:57.955665",
+      "is_fraud": false,
+      "risk_score": 10,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "c1d624be-ea63-00c6-3add-e81fc5486758",
+      "merchant_id": "Bhardwaj General Store",
+      "customer_id": "38f6f29b-1650-3cab-32ff-dacbeb040943",
+      "order_amount": 900.97,
+      "product_category": "toys_games",
+      "payment_method": "UPI",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T23:29:35.259846",
+      "is_fraud": false,
+      "risk_score": 3,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "85a4ab81-f85c-c63f-b27f-be1e3e2fd92b",
+      "merchant_id": "Sharma Electronics",
+      "customer_id": "e8c80d96-3e5e-9986-c002-cd6bc28d1433",
+      "order_amount": 16578.44,
+      "product_category": "jewellery",
+      "payment_method": "UPI",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T23:23:02.681865",
+      "is_fraud": false,
+      "risk_score": 3,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "6d8ebf7d-6520-8270-4d7a-38791df6c7d5",
+      "merchant_id": "Kapoor Lifestyle",
+      "customer_id": "1e861ea4-de64-1c67-0eee-21c389a9b21c",
+      "order_amount": 1079.01,
+      "product_category": "kitchen",
+      "payment_method": "UPI",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T22:57:32.824767",
+      "is_fraud": false,
+      "risk_score": 3,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "a6afbf13-4fdc-ca6e-c0ef-8883d9768c7b",
+      "merchant_id": "Tiwari Stationary",
+      "customer_id": "fc58cd22-c69b-5d9e-e948-c42a27a53571",
+      "order_amount": 8141.59,
+      "product_category": "furniture",
+      "payment_method": "UPI",
+      "city_tier": "Tier1",
+      "created_at": "2026-03-31T22:53:49.607795",
+      "is_fraud": false,
+      "risk_score": 3,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "1b5be752-108d-3aef-fc56-c8352fe52c89",
+      "merchant_id": "Kulkarni Garments",
+      "customer_id": "f61d0738-f62d-f00a-f591-af66cf569729",
+      "order_amount": 4027.48,
+      "product_category": "health_wellness",
+      "payment_method": "COD",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T22:45:04.766127",
+      "is_fraud": false,
+      "risk_score": 4,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "6167bedc-c43a-a8f6-1fba-6c137e184928",
+      "merchant_id": "Tiwari Stationary",
+      "customer_id": "cb1b8eff-d02a-6cbb-89b4-094ae048f1de",
+      "order_amount": 31431.49,
+      "product_category": "electronics",
+      "payment_method": "COD",
+      "city_tier": "Tier1",
+      "created_at": "2026-03-31T22:43:23.803815",
+      "is_fraud": false,
+      "risk_score": 36,
+      "risk_band": "MEDIUM"
+    },
+    {
+      "id": "e5c052b5-b439-8194-1b31-babd70833311",
+      "merchant_id": "Kaur Cosmetics",
+      "customer_id": "e59a5f4e-f8f2-18d0-6ecf-4ff16f97e80c",
+      "order_amount": 4384.61,
+      "product_category": "health_wellness",
+      "payment_method": "UPI",
+      "city_tier": "Tier3",
+      "created_at": "2026-03-31T22:40:56.923937",
+      "is_fraud": false,
+      "risk_score": 22,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "8ba80198-b122-7f31-0742-4da7a7248db2",
+      "merchant_id": "Patel Groceries",
+      "customer_id": "884831ce-f24e-1445-43b5-bebbe789ff69",
+      "order_amount": 3559.21,
+      "product_category": "health_wellness",
+      "payment_method": "COD",
+      "city_tier": "Tier1",
+      "created_at": "2026-03-31T22:24:04.995662",
+      "is_fraud": false,
+      "risk_score": 28,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "c4e10146-4008-c602-b8f2-3968b2e8998b",
+      "merchant_id": "Menon Handlooms",
+      "customer_id": "5aae363d-198a-f6fd-657c-280127edb5db",
+      "order_amount": 978.17,
+      "product_category": "fashion_clothing",
+      "payment_method": "UPI",
+      "city_tier": "Tier3",
+      "created_at": "2026-03-31T22:03:58.384168",
+      "is_fraud": false,
+      "risk_score": 33,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "2aed263b-901e-70e1-246f-fe1b7503d1ac",
+      "merchant_id": "Rao Enterprises",
+      "customer_id": "1a765281-67bc-92d9-bc25-3805700684a7",
+      "order_amount": 986.84,
+      "product_category": "fashion_footwear",
+      "payment_method": "COD",
+      "city_tier": "Tier3",
+      "created_at": "2026-03-31T21:58:06.164500",
+      "is_fraud": false,
+      "risk_score": 12,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "fe14f518-2f12-4dd3-29aa-b8f9ceccc07f",
+      "merchant_id": "Jain Supermart",
+      "customer_id": "4eef48d8-b090-8f13-e432-9c84c3cd8b60",
+      "order_amount": 31052.27,
+      "product_category": "jewellery",
+      "payment_method": "COD",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T21:55:35.176123",
+      "is_fraud": true,
+      "risk_score": 73,
+      "risk_band": "HIGH"
+    },
+    {
+      "id": "7634e1a7-de86-c55b-423b-41ba94ef2e32",
+      "merchant_id": "Sen Books",
+      "customer_id": "ce70d3f7-b190-dea4-c335-e9e5156755f4",
+      "order_amount": 3748.28,
+      "product_category": "kitchen",
+      "payment_method": "COD",
+      "city_tier": "Tier1",
+      "created_at": "2026-03-31T21:36:20.683114",
+      "is_fraud": false,
+      "risk_score": 7,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "4792a8bb-e31f-2c28-88d1-3c19542514c1",
+      "merchant_id": "Arora Fashions",
+      "customer_id": "057de4d0-ab28-50b0-4349-d14f82209e8e",
+      "order_amount": 982.01,
+      "product_category": "fashion_clothing",
+      "payment_method": "credit_card",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T21:32:40.557286",
+      "is_fraud": false,
+      "risk_score": 3,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "df7d2c88-5ff3-8515-3ea5-967be054396c",
+      "merchant_id": "Mukherjee Textiles",
+      "customer_id": "3f3f433d-1f15-40cc-4d15-67e80329d92d",
+      "order_amount": 24963.1,
+      "product_category": "electronics",
+      "payment_method": "COD",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T21:28:19.259907",
+      "is_fraud": true,
+      "risk_score": 74,
+      "risk_band": "HIGH"
+    },
+    {
+      "id": "da6f73c1-db1c-bfb7-75f5-81e88b635a8e",
+      "merchant_id": "Kulkarni Garments",
+      "customer_id": "534b3dbb-7a14-330b-8742-45861034794e",
+      "order_amount": 428.13,
+      "product_category": "grocery_food",
+      "payment_method": "debit_card",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T21:28:11.278785",
+      "is_fraud": false,
+      "risk_score": 3,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "01af4a2d-8b07-41cb-503d-1236a4cb389e",
+      "merchant_id": "Tiwari Stationary",
+      "customer_id": "97f5d628-75ef-8169-64a7-02798609a880",
+      "order_amount": 36342.4,
+      "product_category": "furniture",
+      "payment_method": "credit_card",
+      "city_tier": "Tier1",
+      "created_at": "2026-03-31T21:18:29.593700",
+      "is_fraud": false,
+      "risk_score": 5,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "0f102d04-2393-6030-227e-1ff1e0985e40",
+      "merchant_id": "Srivastava Gadgets",
+      "customer_id": "0091e9b1-ab23-e531-9655-c748dfb63993",
+      "order_amount": 981.61,
+      "product_category": "books",
+      "payment_method": "credit_card",
+      "city_tier": "Tier1",
+      "created_at": "2026-03-31T21:17:08.445639",
+      "is_fraud": false,
+      "risk_score": 4,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "1d9c308f-17d0-8a83-fb53-296658dd3090",
+      "merchant_id": "Deshmukh Electronics",
+      "customer_id": "0a7bfebf-0968-4ea3-2617-8762fb618e63",
+      "order_amount": 1693.04,
+      "product_category": "fashion_footwear",
+      "payment_method": "COD",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T21:10:56.149838",
+      "is_fraud": false,
+      "risk_score": 11,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "31c64c39-a0d5-f5a8-1f6a-f536cd9f5a8b",
+      "merchant_id": "Dubey Mobiles",
+      "customer_id": "0f2ce5b9-e850-ad62-e3c4-3ca8fca98c13",
+      "order_amount": 50370.37,
+      "product_category": "mobile_phones",
+      "payment_method": "COD",
+      "city_tier": "Tier3",
+      "created_at": "2026-03-31T20:59:47.588733",
+      "is_fraud": false,
+      "risk_score": 72,
+      "risk_band": "HIGH"
+    },
+    {
+      "id": "36c6653c-a7cb-6e0b-b734-fabaf0147ac5",
+      "merchant_id": "Basu Retail",
+      "customer_id": "29f318cf-c359-a437-3d75-6daf52791436",
+      "order_amount": 1172.26,
+      "product_category": "kitchen",
+      "payment_method": "UPI",
+      "city_tier": "Tier1",
+      "created_at": "2026-03-31T20:13:58.276650",
+      "is_fraud": false,
+      "risk_score": 3,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "9fd3ec23-c2c9-e6e4-649e-5ce01b541619",
+      "merchant_id": "Bhardwaj General Store",
+      "customer_id": "2b7325bd-8ac1-002a-94ae-96bffe406b97",
+      "order_amount": 6286.21,
+      "product_category": "home_appliances",
+      "payment_method": "UPI",
+      "city_tier": "Tier3",
+      "created_at": "2026-03-31T20:10:24.669172",
+      "is_fraud": false,
+      "risk_score": 4,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "229dfcef-f0c6-e685-6eda-d1996dfbc59f",
+      "merchant_id": "Tandon Superstore",
+      "customer_id": "d8b4d672-2125-52fa-3094-f25674202299",
+      "order_amount": 2274.26,
+      "product_category": "sports_fitness",
+      "payment_method": "credit_card",
+      "city_tier": "Tier3",
+      "created_at": "2026-03-31T20:00:37.732764",
+      "is_fraud": false,
+      "risk_score": 2,
+      "risk_band": "LOW"
+    },
+    {
+      "id": "68e55a64-d46b-82d7-d1b5-73b36d85a04f",
+      "merchant_id": "Venkatesh Traders",
+      "customer_id": "4eba12da-4d20-d6cf-2c0c-ad5ce2095271",
+      "order_amount": 31619.05,
+      "product_category": "furniture",
+      "payment_method": "UPI",
+      "city_tier": "Tier2",
+      "created_at": "2026-03-31T19:09:20.875475",
+      "is_fraud": false,
+      "risk_score": 3,
+      "risk_band": "LOW"
+    }
+  ],
+  "sample_dispute": {
+    "transaction_id": "DEMO-SNAP-1",
+    "order_id": "ORD-DEMO-8842",
+    "reason_code": "4855",
+    "reason_description": "Cardholder Dispute \u2014 Merchandise Not Received",
+    "network": "Visa",
+    "filing_deadline": "2027-04-07",
+    "days_remaining": 120,
+    "win_probability": 0.86,
+    "evidence_items": [
+      {
+        "evidence_type": "shipping_tracking",
+        "status": "found",
+        "detail": "Tracking ID: DLVY-2847291"
+      },
+      {
+        "evidence_type": "delivery_confirmation",
+        "status": "found",
+        "detail": "Delivery confirmed by carrier"
+      },
+      {
+        "evidence_type": "delivery_signature_or_otp",
+        "status": "found",
+        "detail": "OTP-verified delivery"
+      },
+      {
+        "evidence_type": "carrier_confirmation",
+        "status": "found",
+        "detail": "Carrier confirmed via DLVY-2847291"
+      },
+      {
+        "evidence_type": "customer_communication",
+        "status": "missing",
+        "detail": "No communication records"
+      }
+    ],
+    "evidence_completeness": 0.8,
+    "dispute_letter": "================================================================\nCHARGEBACK DISPUTE RESPONSE LETTER\n================================================================\n\nMerchant:    Apex Electronics Pvt Ltd\nOrder ID:    ORD-DEMO-8842\nDispute:     Cardholder Dispute \u2014 Merchandise Not Received\nReason Code: 4855 (Visa)\nAmount:      Rs.18,500.00\nTracking ID: DLVY-2847291\nClient IP:   103.21.244.67\n\n================================================================\nEVIDENCE SUPPORTING OUR POSITION:\n\n  [OK] shipping_tracking: Tracking ID: DLVY-2847291\n  [OK] delivery_confirmation: Delivery confirmed by carrier\n  [OK] delivery_signature_or_otp: OTP-verified delivery\n  [OK] carrier_confirmation: Carrier confirmed via DLVY-2847291\n\nMISSING EVIDENCE:\n\n  [--] customer_communication: No communication records\n\n================================================================\nFORMAL RESPONSE:\n\nDear Dispute Resolution Team,\n\nWe respectfully dispute the chargeback filed under reason code 4855\n(Cardholder Dispute \u2014 Merchandise Not Received) for Order ORD-DEMO-8842.\n\nBased strictly on the verified transaction records itemized above, the order was\nauthorized and fulfilled according to our terms. We request this dispute be\nresolved in the merchant's favour.\n\nSincerely,\nApex Electronics Pvt Ltd\n================================================================\n[Auto-generated by RiskCheck | Grounded Template Mode]",
+    "ops_time_saved_minutes": 18.7,
+    "generation_time_seconds": 0.301,
+    "model_used": "grounded-template (llm_closed)",
+    "groundedness_passed": true,
+    "hallucination_flags": [],
+    "evidence_citation_rate": 1.0,
+    "circuit_state": "CLOSED"
+  }
+}
