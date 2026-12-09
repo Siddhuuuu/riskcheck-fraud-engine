@@ -16,6 +16,7 @@ env/
 .installed.cfg
 *.egg
 build/
+node_modules/
 dist/
 .pytest_cache/
 .mypy_cache/

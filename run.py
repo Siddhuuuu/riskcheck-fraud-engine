@@ -22,6 +22,14 @@ def start_api():
     ], cwd=PROJECT_ROOT)
 
 
+def start_ui():
+    """Start the React + Vite frontend dev server."""
+    frontend_dir = os.path.join(PROJECT_ROOT, "frontend")
+    print("Starting RiskCheck React UI dev server (http://localhost:5173)...")
+    npm_cmd = "npm.cmd" if os.name == "nt" else "npm"
+    subprocess.run([npm_cmd, "run", "dev"], cwd=frontend_dir)
+
+
 def start_dashboard():
     """Start the Streamlit dashboard."""
     print("Starting RiskCheck Dashboard...")
@@ -47,6 +55,8 @@ if __name__ == "__main__":
         cmd = sys.argv[1]
         if cmd == "api":
             start_api()
+        elif cmd == "ui":
+            start_ui()
         elif cmd == "dashboard":
             start_dashboard()
         elif cmd == "generate":
@@ -58,20 +68,19 @@ if __name__ == "__main__":
             asyncio.run(run_evaluation(threshold))
         else:
             print(f"Unknown command: {cmd}")
-            print("Usage: python run.py [api|dashboard|generate|evaluate]")
+            print("Usage: python run.py [api|ui|dashboard|generate|evaluate]")
     else:
         print("""
 RiskCheck — Merchant Fraud Screening & Chargeback Defense
 
 Commands:
+  python run.py api         Start FastAPI backend + built Web Console (http://127.0.0.1:8000)
+  python run.py ui          Start React + Vite dev server (http://localhost:5173)
+  python run.py dashboard   Start legacy Streamlit dashboard (port 8501)
   python run.py generate    Generate synthetic data (10,000 transactions)
-  python run.py api         Start FastAPI backend (port 8000)
-  python run.py dashboard   Start Streamlit dashboard (port 8501)
   python run.py evaluate    Run evaluation on test set
 
 Quick Start:
-  1. python run.py generate
-  2. python run.py api       (in terminal 1)
-  3. python run.py dashboard  (in terminal 2)
-  4. Open http://localhost:8501
+  1. python run.py api       (serves both REST API and Web Console on port 8000)
+  2. Open http://127.0.0.1:8000/ui in your browser
         """)

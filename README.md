@@ -109,12 +109,18 @@ Measured via `scripts/load_test.py` (`400` concurrent `POST /api/score` requests
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Run automated test suite (leakage invariants, circuit breaker, groundedness, API contracts)
+# 2. Build interactive Web Console (React + TypeScript + Tailwind + Framer Motion)
+cd frontend && npm install && npm run build && cd ..
+
+# 3. Run automated test suite (leakage invariants, circuit breaker, groundedness, API contracts)
 pytest -v tests/
 
-# 3. Start FastAPI service (auto-loads trained bundle from artifacts/ and warms FeatureStore)
+# 4. Start FastAPI service + Web Console on port 8000
 python run.py api
-# OpenAPI docs: http://127.0.0.1:8000/docs
+# Web Console: http://127.0.0.1:8000/ui | OpenAPI docs: http://127.0.0.1:8000/docs
+
+# Optional UI hot-reload dev mode (proxies /api -> :8000):
+python run.py ui
 
 # 4. Seed chronological data & run OOT test evaluation via CLI
 python run.py generate
@@ -165,7 +171,8 @@ riskcheck/
 ├── scripts/
 │   ├── train_pipeline.py            # End-to-end 3-dataset GPU training & ablation runner
 │   └── load_test.py                 # Concurrent async HTTP throughput & P99 latency harness
-├── tests/                           # 17 unit & integration tests (zero-leakage, parity, breaker, API)
+├── tests/                           # 22 unit & integration tests (zero-leakage, parity, breaker, API)
+├── frontend/                        # React + TypeScript + Framer Motion + Lucide Web Console (Vercel-ready)
 ├── artifacts/                       # Trained checkout ML bundle, benchmark JSON, OpenAPI & demo snapshot
 ├── dashboard/app.py                 # Streamlit reference UI
 ├── Dockerfile

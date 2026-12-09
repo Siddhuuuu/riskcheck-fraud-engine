@@ -1,3 +1,11 @@
+FROM node:22-alpine AS ui-builder
+
+WORKDIR /ui
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
 FROM python:3.10-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -18,6 +26,7 @@ COPY app ./app
 COPY evaluation ./evaluation
 COPY artifacts ./artifacts
 COPY scripts ./scripts
+COPY --from=ui-builder /ui/dist ./frontend/dist
 COPY run.py evaluate_external.py README.md ./
 
 RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app

@@ -12,6 +12,10 @@ def test_health_and_root_endpoints():
         assert r_root.status_code == 200
         assert r_root.json()["name"] == "RiskCheck"
 
+        r_ui = client.get("/ui")
+        assert r_ui.status_code == 200
+        assert "text/html" in r_ui.headers.get("content-type", "") or "detail" in r_ui.json()
+
         r_health = client.get("/api/health")
         assert r_health.status_code == 200
         body = r_health.json()

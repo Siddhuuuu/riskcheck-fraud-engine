@@ -7,11 +7,13 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import _risk_scorer, router, warmup_feature_store_from_db
-from app.config import API_HOST, API_PORT
+from app.config import API_HOST, API_PORT, PROJECT_ROOT
 from app.models.database import init_db
 
 logging.basicConfig(
@@ -60,15 +62,24 @@ app.add_middleware(
 
 app.include_router(router)
 
+FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
+if (FRONTEND_DIST / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="frontend-assets")
+
 
 @app.get("/")
-async def root():
-    """Root endpoint — API summary & health links."""
+async def root(request: Request):
+    """Serve built React console for browsers; return API manifest JSON for API clients."""
+    accept = request.headers.get("accept", "")
+    index_html = FRONTEND_DIST / "index.html"
+    if "text/html" in accept and index_html.exists():
+        return FileResponse(str(index_html))
     return {
         "name": "RiskCheck",
         "version": "2.0.0",
         "tagline": "Causal sub-5ms fraud scoring and grounded chargeback defense.",
         "endpoints": {
+            "ui": "/ui",
             "docs": "/docs",
             "openapi": "/openapi.json",
             "score": "POST /api/score",
@@ -82,6 +93,17 @@ async def root():
             "evaluate": "POST /api/evaluate",
             "health": "GET /api/health",
         },
+    }
+
+
+@app.get("/ui")
+async def ui_index():
+    """Direct entrypoint for the compiled RiskCheck web application."""
+    index_html = FRONTEND_DIST / "index.html"
+    if index_html.exists():
+        return FileResponse(str(index_html))
+    return {
+        "detail": "Frontend bundle not built yet. Run `cd frontend && npm install && npm run build`.",
     }
 
 
