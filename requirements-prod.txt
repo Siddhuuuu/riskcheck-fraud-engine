@@ -1,0 +1,18 @@
+# Slim production serving dependencies (Render 512MB free tier & Docker)
+fastapi==0.115.12
+uvicorn==0.34.0
+pydantic==2.10.4
+httpx==0.28.1
+python-dotenv==1.0.1
+
+# ML inference & causal feature store (CPU-only XGBoost wheel saves ~100MB+)
+numpy==2.2.1
+pandas==2.2.3
+scikit-learn==1.6.1
+xgboost-cpu==3.0.4
+lightgbm==4.6.0
+joblib==1.5.1
+
+# Database & lightweight empty-DB demo seeding
+sqlalchemy==2.0.36
+Faker==40.36.0

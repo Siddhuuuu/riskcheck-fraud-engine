@@ -139,6 +139,15 @@ Place `ieee_cis.parquet` and `creditcard.csv` under `data/` (gitignored), then r
 python scripts/train_pipeline.py
 ```
 
+### Cloud Deployment (Free Tier: Render + Vercel)
+1. **Backend on Render (Native Python Free Tier):**
+   * Connect this GitHub repo as a Web Service (auto-configured via `render.yaml` using slim `requirements-prod.txt` + `xgboost-cpu`).
+   * Enter your `LLM_API_KEY` when Render prompts for secret env vars.
+   * Fresh containers automatically seed SQLite and warm `CausalFeatureStore` on startup (`AUTO_SEED_ON_EMPTY=1`).
+2. **Frontend on Vercel:**
+   * Import the GitHub repo in Vercel with **Root Directory** set to `frontend`.
+   * Add `VITE_API_URL=https://<your-render-service>.onrender.com` in Vercel Environment Variables.
+
 ### Docker Deployment
 ```bash
 docker build -t riskcheck-api .

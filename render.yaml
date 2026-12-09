@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: riskcheck-api
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements-prod.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.10.11"
+      - key: AUTO_SEED_ON_EMPTY
+        value: "1"
+      - key: LLM_PROVIDER
+        value: auto
+      - key: OPENAI_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: RISK_SCORER_MODEL
+        value: openai/gpt-oss-20b
+      - key: CHARGEBACK_MODEL
+        value: openai/gpt-oss-120b
+      - key: CASCADE_GRAY_ZONE_LOW
+        value: "0.25"
+      - key: CASCADE_GRAY_ZONE_HIGH
+        value: "0.70"
+      - key: LLM_API_KEY
+        sync: false

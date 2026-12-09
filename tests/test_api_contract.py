@@ -147,3 +147,36 @@ def test_calibrated_cascade_routes_borderline_cod_and_blocks_high_risk():
         r_crit = client.post("/api/score", json=high_risk).json()
         assert r_crit["risk_band"] == "CRITICAL"
         assert r_crit["risk_score"] >= 78
+
+
+def test_lazy_matplotlib_and_idempotent_empty_db_seeding(tmp_path, monkeypatch):
+    import importlib
+    import sys
+    import app.ml.evaluator as evaluator_mod
+    import app.models.database as db_mod
+    from app.api.routes import ensure_db_seeded
+
+    # Prove evaluator module loads cleanly even when matplotlib is absent (Render prod)
+    monkeypatch.setitem(sys.modules, "matplotlib", None)
+    monkeypatch.setitem(sys.modules, "matplotlib.pyplot", None)
+    reloaded = importlib.reload(evaluator_mod)
+    assert hasattr(reloaded, "evaluate_predictions")
+
+    temp_db = tmp_path / "cold_boot.db"
+    monkeypatch.setattr(db_mod, "DB_PATH", temp_db)
+    monkeypatch.setattr(db_mod, "_engine", None)
+    monkeypatch.setattr(db_mod, "_SessionLocal", None)
+    monkeypatch.setattr(db_mod, "_engine_path", None)
+
+    db_mod.init_db()
+    first_seeded = ensure_db_seeded(num_customers=40, num_transactions=100)
+    second_seeded = ensure_db_seeded(num_customers=40, num_transactions=100)
+
+    assert first_seeded is True
+    assert second_seeded is False
+    # Cleanly restore module state & cached singleton engine
+    monkeypatch.undo()
+    importlib.reload(evaluator_mod)
+    db_mod._engine = None
+    db_mod._SessionLocal = None
+    db_mod._engine_path = None

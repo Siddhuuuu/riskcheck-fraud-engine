@@ -9,9 +9,6 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.calibration import calibration_curve
 from sklearn.metrics import (
@@ -188,6 +185,10 @@ def save_ablation_plots(
     out_path: Path,
 ) -> None:
     """Save 2x2 diagnostic plot: ROC Curve, PR Curve, Calibration Curve, and Model Ablation."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
     fig.suptitle(f"RiskCheck Out-Of-Time Evaluation — {dataset_label}", fontsize=14, fontweight="bold")
 

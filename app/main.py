@@ -5,6 +5,7 @@ Production lifespan startup (DB schema initialization, ML bundle loading, Featur
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -12,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import _risk_scorer, router, warmup_feature_store_from_db
+from app.api.routes import _risk_scorer, ensure_db_seeded, router, warmup_feature_store_from_db
 from app.config import API_HOST, API_PORT, PROJECT_ROOT
 from app.models.database import init_db
 
@@ -28,6 +29,8 @@ async def lifespan(_app: FastAPI):
     """Initialize DB, load calibrated ML bundle, and warm causal streaming feature store."""
     logger.info("RiskCheck API starting up...")
     init_db()
+    if os.getenv("AUTO_SEED_ON_EMPTY", "1") == "1":
+        ensure_db_seeded()
     _risk_scorer.reload_model()
     warmed = warmup_feature_store_from_db()
     logger.info(

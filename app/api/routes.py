@@ -291,19 +291,24 @@ async def get_chargeback_metrics():
 
 # ─── Data Generation (Chronological OOT Split) ──────────────────────
 
-def _generate_and_seed_db() -> dict:
+def _generate_and_seed_db(
+    num_customers: int = 4000,
+    num_transactions: int = 10000,
+    write_csv: bool = True,
+) -> dict:
     from app.config import DATA_DIR
     from app.data.generator import generate_chargebacks, generate_customers, generate_transactions
 
     reset_db()
-    customers_df = generate_customers(num_customers=4000)
-    transactions_df = generate_transactions(customers_df, num_transactions=10000)
+    customers_df = generate_customers(num_customers=num_customers)
+    transactions_df = generate_transactions(customers_df, num_transactions=num_transactions)
     chargebacks_df = generate_chargebacks(transactions_df)
 
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    customers_df.to_csv(str(DATA_DIR / "customers.csv"), index=False)
-    transactions_df.to_csv(str(DATA_DIR / "transactions.csv"), index=False)
-    chargebacks_df.to_csv(str(DATA_DIR / "chargebacks.csv"), index=False)
+    if write_csv:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        customers_df.to_csv(str(DATA_DIR / "customers.csv"), index=False)
+        transactions_df.to_csv(str(DATA_DIR / "transactions.csv"), index=False)
+        chargebacks_df.to_csv(str(DATA_DIR / "chargebacks.csv"), index=False)
 
     # Strict chronological 80/20 Out-Of-Time split (transactions_df is already sorted by timestamp_sec)
     n = len(transactions_df)
@@ -372,6 +377,21 @@ def _generate_and_seed_db() -> dict:
         "test_size": n - split_idx,
         "split_strategy": "chronological_oot",
     }
+
+
+def ensure_db_seeded(num_customers: int = 2000, num_transactions: int = 5000) -> bool:
+    """Seed chronological transactions automatically on fresh containers when DB is empty."""
+    with session_scope() as session:
+        existing = session.query(Transaction.id).limit(1).first()
+    if existing is not None:
+        return False
+    logger.info("Empty database detected — seeding %d chronological transactions for cold boot...", num_transactions)
+    _generate_and_seed_db(
+        num_customers=num_customers,
+        num_transactions=num_transactions,
+        write_csv=False,
+    )
+    return True
 
 
 @router.post("/generate-data")
